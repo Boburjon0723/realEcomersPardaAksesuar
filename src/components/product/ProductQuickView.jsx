@@ -3,6 +3,7 @@ import { X, ShoppingBag } from 'lucide-react';
 import { useApp } from '../../hooks/useApp';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { formatProductPriceDisplay } from '../../utils/price';
+import { getOptimizedImageUrl, imgFallbackTo } from '../../utils/image';
 
 const ProductQuickView = ({ product, onClose }) => {
     const { addToCart, setCurrentPage } = useApp();
@@ -35,7 +36,8 @@ const ProductQuickView = ({ product, onClose }) => {
                     {/* Image */}
                     <div className="relative w-full md:w-1/2 aspect-square md:aspect-auto md:min-h-[400px] bg-gray-50">
                         <img
-                            src={images[0] || 'https://placehold.co/400x500?text=No+Image'}
+                            src={getOptimizedImageUrl(images[0], 600) || 'https://placehold.co/400x500?text=No+Image'}
+                            onError={imgFallbackTo(images[0])}
                             alt={productName}
                             loading="lazy"
                             className="w-full h-full object-cover"

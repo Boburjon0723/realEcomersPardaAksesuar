@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getOptimizedImageUrl } from '../../utils/image';
+import { getOptimizedImageUrl, imgFallbackTo } from '../../utils/image';
 
 const ProductGallery = ({ images = [], productName }) => {
     const [mainImage, setMainImage] = useState(images.length > 0 ? images[0] : 'https://placehold.co/600x400?text=No+Image');
@@ -22,9 +22,11 @@ const ProductGallery = ({ images = [], productName }) => {
             {/* Main Image */}
             <div className="flex-1 min-w-0 rounded-xl overflow-hidden bg-gray-50 border border-gray-100 relative aspect-[4/5] sm:aspect-[5/6] md:aspect-auto md:h-[min(520px,70vh)] md:min-h-[360px] flex items-center justify-center group/gallery order-1 md:order-2">
                 <img
-                    src={getOptimizedImageUrl(mainImage, 800)}
+                    src={getOptimizedImageUrl(mainImage, 1000)}
+                    onError={imgFallbackTo(mainImage)}
                     alt={productName}
-                    loading="lazy"
+                    loading="eager"
+                    fetchPriority="high"
                     className="w-full h-full object-cover md:object-contain md:max-h-[min(520px,70vh)] transition-all duration-500"
                 />
             </div>

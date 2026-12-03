@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { ShoppingCart, Search, Menu, X, Globe, ChevronDown } from 'lucide-react';
 import { useApp } from '../../hooks/useApp';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { getOptimizedImageUrl, imgFallbackTo } from '../../utils/image';
 
 const LANGUAGES = [
     { code: 'uz', label: "O'zbekcha", short: "O'z" },
@@ -11,6 +12,15 @@ const LANGUAGES = [
 
 const Header = () => {
     const { cart, currentPage, searchQuery, setSearchQuery, setCurrentPage, setSelectedCategory, settings } = useApp();
+    // Savatdagi mahsulotlar soni oshganda savat belgisi «sakraydi» (birinchi yuklanishda emas)
+    // Bir xil mahsulot qayta qo'shilsa cart.length o'zgarmaydi — umumiy miqdorni kuzatamiz
+    const cartQty = cart.reduce((sum, item) => sum + (Number(item?.quantity) || 1), 0);
+    const [cartBump, setCartBump] = useState(0);
+    const prevCartQtyRef = useRef(cartQty);
+    useEffect(() => {
+        if (cartQty > prevCartQtyRef.current) setCartBump((n) => n + 1);
+        prevCartQtyRef.current = cartQty;
+    }, [cartQty]);
     const { language, changeLanguage, t } = useLanguage();
     const [showLangDropdown, setShowLangDropdown] = useState(false);
     const langDropdownRef = useRef(null);
@@ -71,7 +81,7 @@ const Header = () => {
                         setSearchQuery('');
                     }}>
                         <div className="w-10 h-10 md:w-11 md:h-11 flex items-center justify-center filter drop-shadow-md hover:scale-105 transition-transform duration-300">
-                            <img src={settings.logo_url || "/favicon.svg"} alt={`${settings.site_name || 'Nuur Home'} Logo`} className="w-full h-full object-contain" />
+                            <img src={getOptimizedImageUrl(settings.logo_url, 160) || "/favicon.svg"} onError={imgFallbackTo(settings.logo_url)} alt={`${settings.site_name || 'Nuur Home'} Logo`} className="w-full h-full object-contain" />
                         </div>
                         <span className="text-[11px] md:text-sm font-serif text-gray-800 tracking-wider uppercase whitespace-nowrap">
                             {settings.site_name || 'Nuur Home'}
@@ -145,9 +155,9 @@ const Header = () => {
                             onClick={() => setCurrentPage('cart')}
                             className="relative p-2 text-gray-700 hover:text-primary transition-colors"
                         >
-                            <ShoppingCart className="w-5 h-5 md:w-5 md:h-5" />
+                            <ShoppingCart key={`cart-${cartBump}`} className={`w-5 h-5 md:w-5 md:h-5 ${cartBump ? 'animate-cart-bump' : ''}`} />
                             {cart.length > 0 && (
-                                <span className="absolute -top-0.5 -right-0.5 bg-primary text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
+                                <span key={`badge-${cartBump}`} className={`absolute -top-0.5 -right-0.5 bg-primary text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold ${cartBump ? 'animate-badge-pop' : ''}`}>
                                     {cart.length}
                                 </span>
                             )}

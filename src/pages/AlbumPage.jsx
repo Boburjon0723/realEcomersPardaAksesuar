@@ -4,6 +4,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import PageMeta from '../components/common/PageMeta';
 import { getAlbumImages } from '../services/supabase/albumImages';
 import { ArrowRight, Images, X } from 'lucide-react';
+import { getOptimizedImageUrl, imgFallbackTo } from '../utils/image';
 
 const AlbumPage = () => {
     const { setCurrentPage, settings } = useApp();
@@ -88,13 +89,12 @@ const AlbumPage = () => {
                                         <div className={`rounded-xl sm:rounded-2xl overflow-hidden bg-white shadow-[0_2px_12px_rgba(0,0,0,0.08)] hover:shadow-[0_20px_50px_rgba(5,77,59,0.18)] transition-all duration-300 border active:scale-[0.98] sm:hover:-translate-y-1 ${selectedImage?.id === img.id ? 'border-2 border-primary ring-2 ring-primary/30 shadow-lg' : 'border-gray-100 hover:border-primary/30'}`}>
                                             <div className={`relative ${aspectClass} overflow-hidden bg-gray-50`}>
                                                 <img
-                                                    src={img.image_url}
+                                                    src={getOptimizedImageUrl(img.image_url, 600)}
                                                     alt={title || 'Album'}
                                                     loading="lazy"
+                                                    decoding="async"
                                                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                                                    onError={(e) => {
-                                                        e.target.src = 'https://via.placeholder.com/400x500?text=No+Image';
-                                                    }}
+                                                    onError={imgFallbackTo(img.image_url, 'https://placehold.co/400x500?text=No+Image')}
                                                 />
                                                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                                                 <div className="absolute bottom-0 left-0 right-0 p-3 sm:p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
@@ -142,12 +142,10 @@ const AlbumPage = () => {
                         </div>
                         <div className="flex-1 overflow-auto p-4 flex items-center justify-center min-h-0">
                             <img
-                                src={selectedImage.image_url}
+                                src={getOptimizedImageUrl(selectedImage.image_url, 1600)}
                                 alt={selectedImage[`title_${language}`] || selectedImage.title_uz || selectedImage.title_ru || selectedImage.title_en || 'Album'}
                                 className="max-w-full max-h-full w-auto h-auto object-contain"
-                                onError={(e) => {
-                                    e.target.src = 'https://placehold.co/400x500?text=No+Image';
-                                }}
+                                onError={imgFallbackTo(selectedImage.image_url, 'https://placehold.co/400x500?text=No+Image')}
                             />
                         </div>
                     </div>

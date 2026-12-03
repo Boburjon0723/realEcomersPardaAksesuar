@@ -4,7 +4,7 @@ import { useApp } from '../../hooks/useApp';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { getAllCategories } from '../../services/supabase/categories';
 
-const Sidebar = () => {
+const Sidebar = ({ counts = null, totalCount = null }) => {
     const { selectedCategory, setSelectedCategory } = useApp();
     const { t, language } = useLanguage();
     const [categories, setCategories] = useState([]);
@@ -47,7 +47,12 @@ const Sidebar = () => {
                         : 'text-gray-600 hover:bg-gray-100 hover:text-primary'
                         }`}
                 >
-                    {t('allCategories') || 'All Categories'}
+                    <span className="flex items-center justify-between gap-2">
+                        <span>{t('allCategories') || 'All Categories'}</span>
+                        {totalCount != null && (
+                            <span className={`text-xs tabular-nums ${!selectedCategory ? 'text-white/80' : 'text-gray-400'}`}>{totalCount}</span>
+                        )}
+                    </span>
                 </button>
 
                 {categories.map((category) => {
@@ -56,13 +61,18 @@ const Sidebar = () => {
                         <button
                             key={category.id}
                             onClick={() => handleCategoryClick(category.name)}
-                            className={`block w-full text-left px-4 py-2 rounded-lg text-sm transition-colors flex items-center justify-between ${selectedCategory?.category === category.name
+                            className={`block w-full text-left px-4 py-2 rounded-lg text-sm transition-all duration-200 flex items-center justify-between gap-2 ${selectedCategory?.category === category.name
                                 ? 'bg-white border-l-4 border-primary text-primary font-bold shadow-sm'
                                 : 'text-gray-600 hover:bg-gray-100 hover:text-primary'
                                 }`}
                         >
                             <span>{displayName}</span>
-                            {selectedCategory?.category === category.name && <ChevronRight className="w-4 h-4" />}
+                            <span className="flex items-center gap-1 shrink-0">
+                                {counts && (
+                                    <span className="text-xs tabular-nums text-gray-400">{counts[category.name] || 0}</span>
+                                )}
+                                {selectedCategory?.category === category.name && <ChevronRight className="w-4 h-4" />}
+                            </span>
                         </button>
                     );
                 })}

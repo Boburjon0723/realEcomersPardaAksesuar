@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../hooks/useApp';
 import { useLanguage } from '../contexts/LanguageContext';
 import PageMeta from '../components/common/PageMeta';
@@ -8,7 +8,7 @@ import { getAllProducts } from '../services/supabase/products';
 import { getAllCategories } from '../services/supabase/categories';
 import { sortProductsForDisplay } from '../utils/productSort';
 import Breadcrumb from '../components/common/Breadcrumb';
-import { Filter, X, Search } from 'lucide-react';
+import { X, Search } from 'lucide-react';
 
 const ShopPage = () => {
     const { searchQuery, setSearchQuery, selectedCategory, setSelectedCategory, setCurrentPage, settings } = useApp();
@@ -16,7 +16,9 @@ const ShopPage = () => {
     const [products, setProducts] = useState([]);
     const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [showMobileFilters, setShowMobileFilters] = useState(false);
+    const gridTopRef = useRef(null);
+    const chipsRef = useRef(null);
+    const [headerH, setHeaderH] = useState(56);
     const [sortBy, setSortBy] = useState('newest'); // newest | price_asc | price_desc
 
     useEffect(() => {
@@ -35,16 +37,50 @@ const ShopPage = () => {
         fetchData();
     }, []);
 
+    // Telefonda kategoriya chiplari sarlavha ostida yopishib turishi uchun sarlavha balandligi
+    useEffect(() => {
+        const header = document.querySelector('header');
+        if (!header) return undefined;
+        const update = () => setHeaderH(header.offsetHeight || 56);
+        update();
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+        ro?.observe(header);
+        return () => ro?.disconnect();
+    }, []);
+
+    // Kategoriya almashganda: ro'yxat boshiga silliq qaytish + tanlangan chipni ko'rinadigan joyga surish
+    const selectedKey = selectedCategory?.category || '__all__';
+    const firstRenderRef = useRef(true);
+    useEffect(() => {
+        if (firstRenderRef.current) {
+            firstRenderRef.current = false;
+            return;
+        }
+        const top = gridTopRef.current;
+        if (top) {
+            const y = top.getBoundingClientRect().top + window.scrollY - headerH - 64;
+            if (window.scrollY > y) window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+    }, [selectedKey, headerH]);
+    useEffect(() => {
+        const box = chipsRef.current;
+        const chip = box?.querySelector('[data-active="true"]');
+        if (box && chip) {
+            const left = chip.offsetLeft - box.clientWidth / 2 + chip.clientWidth / 2;
+            box.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+        }
+    }, [selectedKey, categories.length]);
+
     // Filter products
-    const filteredProducts = products.filter(product => {
-        const searchTerms = searchQuery.toLowerCase().split(' ').filter(word => word.length > 0);
+    const searchTerms = searchQuery.toLowerCase().split(' ').filter(word => word.length > 0);
+    const matchesSearchFor = (product) => {
 
         const localizedName = product[`name_${language}`]?.toLowerCase() || product.name?.toLowerCase() || '';
         const code = product.size?.toLowerCase() || '';
         const colors = product.colors || [];
         const categoryName = product.categories?.name?.toLowerCase() || '';
 
-        const matchesSearch = searchTerms.length === 0 || searchTerms.every(term => {
+        return searchTerms.length === 0 || searchTerms.every(term => {
             const inName = localizedName.includes(term);
             const inCode = code.includes(term);
             const inColors = colors.some(c => c.toLowerCase().includes(term));
@@ -52,12 +88,27 @@ const ShopPage = () => {
 
             return inName || inCode || inColors || inCategory;
         });
+    };
+    const searchMatched = products.filter(matchesSearchFor);
+    const filteredProducts = searchMatched.filter(product =>
+        !selectedCategory || product.categories?.name === selectedCategory.category
+    );
 
-        const matchesCategory = !selectedCategory ||
-            (product.categories?.name === selectedCategory.category);
+    // Har bir kategoriyadagi mahsulotlar soni (qidiruvni hisobga olgan holda)
+    const categoryCounts = useMemo(() => {
+        const m = {};
+        for (const p of searchMatched) {
+            const k = p.categories?.name;
+            if (k) m[k] = (m[k] || 0) + 1;
+        }
+        return m;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [products, searchQuery, language]);
 
-        return matchesSearch && matchesCategory;
-    });
+    const pickCategory = (name) => {
+        if (!name || selectedCategory?.category === name) setSelectedCategory(null);
+        else setSelectedCategory({ category: name, subcategory: null });
+    };
 
     const sortedProducts = React.useMemo(() => {
         if (filteredProducts.length === 0) return [];
@@ -134,66 +185,80 @@ const ShopPage = () => {
                         <input
                             type="text"
                             placeholder={t('search') || "Search..."}
+                            aria-label={t('search') || 'Search'}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             className="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm text-sm"
                         />
                     </div>
 
-                    <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto justify-between sm:justify-end pl-0 sm:pl-0">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 sm:gap-4 w-full sm:w-auto justify-between sm:justify-end pl-0 sm:pl-0">
                         <select
                             value={sortBy}
                             onChange={(e) => setSortBy(e.target.value)}
-                            className="min-w-[120px] sm:min-w-0 flex-1 sm:flex-none px-3 sm:px-4 py-2 border border-gray-200 rounded-xl bg-white text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                            aria-label={t('sortBy') || 'Sort'}
+                            className="min-w-0 flex-1 sm:flex-none px-3 sm:px-4 py-2 border border-gray-200 rounded-xl bg-white text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                         >
                             <option value="newest">{t('sortNewest') || 'Yangilar'}</option>
                             <option value="price_asc">{t('sortPriceAsc') || 'Narx: pastdan yuqoriga'}</option>
                             <option value="price_desc">{t('sortPriceDesc') || 'Narx: yuqoridan pastga'}</option>
                         </select>
-                        <span className="text-gray-500 text-sm whitespace-nowrap shrink-0">{filteredProducts.length} {t('items')}</span>
-                        <button
-                            className="md:hidden flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl font-medium text-sm shadow-sm shrink-0"
-                            onClick={() => setShowMobileFilters(true)}
-                        >
-                            <Filter className="w-4 h-4" /> {t('filter') || 'Filter'}
-                        </button>
+                        {/* Telefonda alohida qatorda — tanlov ro'yxati siqilmasin */}
+                        <span className="order-last w-full sm:order-none sm:w-auto text-gray-500 text-xs sm:text-sm whitespace-nowrap shrink-0">{filteredProducts.length} {t('items')}</span>
                     </div>
                 </div>
             </div>
 
+            {/* Telefon: kategoriyalar — yonga suriladigan chiplar (filtr oynasi o'rniga, darhol ko'rinadi) */}
+            {categories.length > 0 && (
+                <div
+                    className="md:hidden sticky z-30 -mx-4 sm:-mx-6 mb-4 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 border-b border-gray-100"
+                    style={{ top: headerH }}
+                >
+                    <div
+                        ref={chipsRef}
+                        role="tablist"
+                        aria-label={t('categories') || 'Categories'}
+                        className="flex gap-2 overflow-x-auto px-4 sm:px-6 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    >
+                        {[{ id: '__all__', name: null }, ...categories].map((c) => {
+                            const active = c.name ? selectedCategory?.category === c.name : !selectedCategory;
+                            const label = c.name ? (c[`name_${language}`] || c.name) : (t('allShort') || t('allCategories') || 'All');
+                            const count = c.name ? categoryCounts[c.name] || 0 : searchMatched.length;
+                            if (c.name && count === 0 && !active) return null;
+                            return (
+                                <button
+                                    key={c.id}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={active}
+                                    data-active={active ? 'true' : 'false'}
+                                    onClick={() => pickCategory(c.name)}
+                                    className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors duration-200 ${
+                                        active
+                                            ? 'bg-primary text-white shadow-md shadow-primary/20'
+                                            : 'bg-gray-100 text-gray-700 active:bg-gray-200'
+                                    }`}
+                                >
+                                    <span className="whitespace-nowrap">{label}</span>
+                                    <span className={`text-[11px] font-bold tabular-nums rounded-full px-1.5 ${active ? 'bg-white/20' : 'bg-white text-gray-500'}`}>
+                                        {count}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
             <div className="flex gap-8">
                 {/* Sidebar (Desktop) */}
                 <div className="hidden md:block w-64 flex-shrink-0">
-                    <Sidebar />
+                    <Sidebar counts={categoryCounts} totalCount={searchMatched.length} />
                 </div>
 
-                {/* Mobile Filter - pastdan chiqadigan bottom sheet (yondan emas) */}
-                {showMobileFilters && (
-                    <div className="fixed inset-0 z-50 md:hidden" onClick={() => setShowMobileFilters(false)}>
-                        <div className="absolute inset-0 bg-black/50 ui-modal-overlay" aria-hidden="true" />
-                        <div
-                            className="absolute bottom-0 left-0 right-0 max-h-[85vh] bg-white rounded-t-2xl shadow-2xl overflow-y-auto animate-slide-up"
-                            onClick={e => e.stopPropagation()}
-                        >
-                            <div className="sticky top-0 bg-white border-b border-gray-100 px-4 py-4 flex justify-between items-center rounded-t-2xl z-10">
-                                <h2 className="text-lg font-bold text-gray-900">{t('filter') || 'Filter'}</h2>
-                                <button
-                                    onClick={() => setShowMobileFilters(false)}
-                                    className="p-2 -m-2 rounded-full hover:bg-gray-100 transition-colors"
-                                    aria-label="Yopish"
-                                >
-                                    <X className="w-5 h-5 text-gray-600" />
-                                </button>
-                            </div>
-                            <div className="p-4 pb-8">
-                                <Sidebar />
-                            </div>
-                        </div>
-                    </div>
-                )}
-
                 {/* Product Grid */}
-                <div className="flex-1 min-w-0 rounded-2xl bg-gray-50/80 p-2 sm:p-4 md:p-6">
+                <div ref={gridTopRef} className="flex-1 min-w-0 rounded-2xl bg-gray-50/80 p-2 sm:p-4 md:p-6 scroll-mt-32">
                     {selectedCategory && (
                         <div className="mb-6 flex items-center">
                             <span className="text-gray-600 mr-2">{t('activeFilter') || 'Active Filter'}:</span>
@@ -212,7 +277,10 @@ const ShopPage = () => {
                     {loading ? (
                         <ProductGrid products={[]} loading={true} withSidebar />
                     ) : filteredProducts.length > 0 ? (
-                        <ProductGrid products={sortedProducts} withSidebar />
+                        // key — kategoriya almashganda ro'yxat silliq paydo bo'ladi (birdaniga almashmaydi)
+                        <div key={selectedKey} className="grid-swap-enter">
+                            <ProductGrid products={sortedProducts} withSidebar />
+                        </div>
                     ) : (
                         <div className="text-center py-20 bg-gray-50 rounded-xl">
                             <p className="text-gray-500 text-lg">No products found matching your criteria.</p>

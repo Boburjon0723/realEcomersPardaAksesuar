@@ -5,8 +5,8 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import PageMeta from '../components/common/PageMeta';
 import { getUserOrders } from '../services/supabase/orders';
-import { downloadOrderPdf } from '../utils/orderPdf';
 import { FLASH_ORDER_OK_KEY } from '../constants/storageKeys';
+import { getOptimizedImageUrl, imgFallbackTo } from '../utils/image';
 
 const MyOrdersPage = () => {
     const { currentUser, setCurrentPage, language, settings } = useApp();
@@ -73,6 +73,8 @@ const MyOrdersPage = () => {
     const handleAdminDownloadPdf = async (order) => {
         setPdfLoadingId(order.id);
         try {
+            // jsPDF og'ir (~150 KB) — faqat tugma bosilganda yuklanadi
+            const { downloadOrderPdf } = await import('../utils/orderPdf');
             await downloadOrderPdf(order, {
                 language,
                 siteName: settings?.site_name,
@@ -182,7 +184,9 @@ const MyOrdersPage = () => {
                                             <div key={idx} className="flex items-center justify-between group">
                                                 <div className="flex items-center space-x-4">
                                                     <img
-                                                        src={item.image || "/favicon.svg"}
+                                                        src={getOptimizedImageUrl(item.image, 160) || "/favicon.svg"}
+                                                        onError={imgFallbackTo(item.image)}
+                                                        loading="lazy"
                                                         alt={item.name}
                                                         className="w-14 h-14 object-cover rounded-lg bg-gray-50"
                                                     />

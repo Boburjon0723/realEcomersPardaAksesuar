@@ -9,6 +9,8 @@ import { getSettings } from '../services/supabase/settings';
 import { OTHER_VALUE, UZBEKISTAN_REGIONS, getCitiesForRegion } from '../data/uzbekistanDelivery';
 import { supabase } from '../supabaseClient';
 import { getOrderSource } from '../utils/siteMode';
+import { getOptimizedImageUrl, imgFallbackTo } from '../utils/image';
+import { useModelViewer } from '../utils/modelViewer';
 
 const countryCitiesFlat = {
     uzbekistan: ['tashkent', 'samarkand', 'bukhara', 'andijan', 'namangan', 'fergana', 'nukus', 'karshi'],
@@ -23,6 +25,7 @@ const countryCitiesFlat = {
 
 const CheckoutPage = () => {
     const { cart, getTotalPrice, clearCart, setCurrentPage, currentUser } = useApp();
+    useModelViewer((cart || []).some((i) => i?.model_3d_url));
     const { language, t, translateColor } = useLanguage();
     const { isAdmin } = useAuth();
     const [paymentMethod, setPaymentMethod] = useState('humo');
@@ -597,7 +600,9 @@ const CheckoutPage = () => {
                                 <div key={item.id} className="flex gap-3">
                                     {(item.images && item.images.length > 0) ? (
                                         <img
-                                            src={item.images[0]}
+                                            src={getOptimizedImageUrl(item.images[0], 160)}
+                                            onError={imgFallbackTo(item.images[0])}
+                                            loading="lazy"
                                             className="w-14 h-14 object-cover rounded-md bg-gray-50"
                                             alt=""
                                         />

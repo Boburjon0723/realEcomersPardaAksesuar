@@ -3,7 +3,8 @@ import { Heart, Star, ShoppingBag, Eye, Box } from 'lucide-react';
 import { useApp } from '../../hooks/useApp';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { formatProductPriceDisplay } from '../../utils/price';
-import { getOptimizedImageUrl } from '../../utils/image';
+import { getOptimizedImageUrl, imgFallbackTo } from '../../utils/image';
+import { useModelViewer } from '../../utils/modelViewer';
 
 /** Tor kartada (mobil 2 ustun, desktop 4 ustun + sidebar) bir qatorga sig‘adigan swatch soni */
 const MAX_CARD_SWATCHES = 5;
@@ -13,6 +14,7 @@ const ProductCard = ({ product, onQuickView }) => {
     const { language, t, translateColor, swatchColor } = useLanguage();
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
     const [isHovered, setIsHovered] = useState(false);
+    useModelViewer(Boolean(product.model_3d_url));
 
     const images = product.images && product.images.length > 0 ? product.images : (product.image_url ? [product.image_url] : []);
     const hasMultipleImages = images.length > 1;
@@ -92,13 +94,14 @@ const ProductCard = ({ product, onQuickView }) => {
                                     key={idx}
                                     src={getOptimizedImageUrl(imgSrc, 400) || 'https://via.placeholder.com/400x500?text=No+Image'}
                                     srcSet={`${getOptimizedImageUrl(imgSrc, 400)} 400w, ${getOptimizedImageUrl(imgSrc, 800)} 800w`}
-                                    sizes="(max-width: 640px) 400px, 400px"
+                                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 300px"
+                                    decoding="async"
                                     alt={`${productName} ${idx + 1}`}
                                     loading="lazy"
                                     className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 ease-in-out group-hover:scale-105 ${
                                         idx === currentImageIndex ? 'opacity-100 z-[1]' : 'opacity-0 z-0 pointer-events-none'
                                     }`}
-                                    onError={(e) => { e.target.src = 'https://placehold.co/400x500?text=No+Image'; }}
+                                    onError={imgFallbackTo(imgSrc, 'https://placehold.co/400x500?text=No+Image')}
                                 />
                             );
                         })}
@@ -107,11 +110,12 @@ const ProductCard = ({ product, onQuickView }) => {
                     <img
                         src={getOptimizedImageUrl(images[0], 400) || 'https://via.placeholder.com/400x500?text=No+Image'}
                         srcSet={`${getOptimizedImageUrl(images[0], 400)} 400w, ${getOptimizedImageUrl(images[0], 800)} 800w`}
-                        sizes="(max-width: 640px) 400px, 400px"
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 300px"
+                                    decoding="async"
                         alt={productName}
                         loading="lazy"
                         className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                        onError={(e) => { e.target.src = 'https://placehold.co/400x500?text=No+Image'; }}
+                        onError={imgFallbackTo(images[0], 'https://placehold.co/400x500?text=No+Image')}
                     />
                 )}
 

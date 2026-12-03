@@ -12,6 +12,7 @@ import { getProductsByIds } from '../services/supabase/products';
 import ProductGrid from '../components/product/ProductGrid';
 import EditProfileModal from '../components/auth/EditProfileModal';
 import ChangePasswordModal from '../components/auth/ChangePasswordModal';
+import { getOptimizedImageUrl, imgFallbackTo } from '../utils/image';
 
 const TABS = [
     { id: 'wishlist', icon: Heart, labelKey: 'wishlist' },
@@ -257,7 +258,7 @@ const ProfilePage = () => {
                                                 </div>
                                                 {order.products?.slice(0, 2).map((item, idx) => (
                                                     <div key={idx} className="mt-3 pt-3 border-t border-gray-50 flex items-center gap-2 text-sm text-gray-500">
-                                                        <img src={item.image || '/favicon.svg'} alt="" className="w-8 h-8 rounded object-cover" />
+                                                        <img src={getOptimizedImageUrl(item.image, 80) || '/favicon.svg'} onError={imgFallbackTo(item.image)} loading="lazy" alt="" className="w-8 h-8 rounded object-cover" />
                                                         <span className="truncate">
                                                             {typeof item.name === 'object' ? item.name[language] || item.name.uz : item.name}
                                                         </span>

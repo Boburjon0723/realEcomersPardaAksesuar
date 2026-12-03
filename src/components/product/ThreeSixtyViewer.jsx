@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { RotateCw, Move } from 'lucide-react';
+import { getOptimizedImageUrl, imgFallbackTo } from '../../utils/image';
 
 const ThreeSixtyViewer = ({ images, productName }) => {
     const [currentIndex, setCurrentIndex] = useState(0);
@@ -72,7 +73,8 @@ const ThreeSixtyViewer = ({ images, productName }) => {
             {/* Main Image */}
             <div className="w-full h-full flex items-center justify-center p-4">
                 <img
-                    src={validImages[currentIndex]}
+                    src={getOptimizedImageUrl(validImages[currentIndex], 1000)}
+                    onError={imgFallbackTo(validImages[currentIndex])}
                     alt={`${productName} - 360 view frame ${currentIndex}`}
                     loading="lazy"
                     className="max-w-full max-h-full object-contain pointer-events-none"

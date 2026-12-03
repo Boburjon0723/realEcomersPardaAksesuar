@@ -7,9 +7,12 @@ import PageMeta from '../components/common/PageMeta';
 import { createOrder } from '../services/supabase/orders';
 import { FLASH_ORDER_OK_KEY } from '../constants/storageKeys';
 import { formatKg, formatWeightSpoken, hasKnownMasterPack, linePacking, poolExactBoxes, sharedMasterBoxKg, unitKg } from '../utils/price';
+import { getOptimizedImageUrl, imgFallbackTo } from '../utils/image';
+import { useModelViewer } from '../utils/modelViewer';
 
 const CartPage = () => {
     const { cart, removeFromCart, updateQuantity, calculatePrice, getTotalPrice, setCurrentPage, settings, currentUser, clearCart } = useApp();
+    useModelViewer((cart || []).some((i) => i?.model_3d_url));
     const { language, t, translateColor } = useLanguage();
     const { isAdmin } = useAuth();
 
@@ -275,7 +278,10 @@ const CartPage = () => {
                                 <div className="w-24 h-24 md:w-32 md:h-32 flex-shrink-0 bg-gray-50 rounded-lg overflow-hidden relative">
                                     {(item.images && item.images.length > 0) ? (
                                         <img
-                                            src={item.images[0]}
+                                            src={getOptimizedImageUrl(item.images[0], 300)}
+                                            onError={imgFallbackTo(item.images[0])}
+                                            loading="lazy"
+                                            decoding="async"
                                             alt={item[`name_${language}`] || item.name || ''}
                                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                         />

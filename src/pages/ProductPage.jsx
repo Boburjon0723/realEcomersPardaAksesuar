@@ -13,6 +13,7 @@ import { getShareableUrl } from '../utils/siteUrl';
 import { formatProductPriceDisplay } from '../utils/price';
 import { isWholesaleSite } from '../utils/siteMode';
 import { Box } from 'lucide-react';
+import { useModelViewer } from '../utils/modelViewer';
 
 /** Sharhda ko'rinadigan ism — bazaga yoziladi, auth.users ochiq view talab qilmaydi */
 function reviewerPublicName(user) {
@@ -39,6 +40,7 @@ const applyColorTo3DModel = (modelViewer, selectedColor, colorMap) => {
 const ProductPage = () => {
     const { productId } = useParams();
     const { selectedProduct, setSelectedProduct, currentUser, addToCart, setCurrentPage, setSelectedCategory, addToRecentlyViewed, toggleFavorite, isFavorite, settings } = useApp();
+    useModelViewer(Boolean(selectedProduct?.model_3d_url));
     const [loadingProduct, setLoadingProduct] = useState(true);
     const [loadError, setLoadError] = useState(false);
 

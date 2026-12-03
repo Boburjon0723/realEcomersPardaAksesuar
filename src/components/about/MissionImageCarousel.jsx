@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { getOptimizedImageUrl, imgFallbackTo } from '../../utils/image';
 
 const AUTO_MS = 5000
 
@@ -45,7 +46,9 @@ export default function MissionImageCarousel({ urls, alt, className = '' }) {
                 {urls.map((url, i) => (
                     <img
                         key={`${url}-${i}`}
-                        src={url}
+                        src={getOptimizedImageUrl(url, 1200)}
+                        onError={imgFallbackTo(url)}
+                        decoding="async"
                         alt={i === index ? alt : ''}
                         aria-hidden={i !== index}
                         className={`absolute inset-0 w-full h-auto max-h-[min(32rem,75vh)] object-contain object-center mx-auto left-0 right-0 transition-opacity duration-700 ease-in-out ${

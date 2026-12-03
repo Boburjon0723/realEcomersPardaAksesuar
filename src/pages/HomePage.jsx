@@ -11,6 +11,7 @@ import { getAllCategories } from '../services/supabase/categories';
 import { getSiteBenefits } from '../services/supabase/siteBenefits';
 import { supabase } from '../supabaseClient';
 import { Truck, ShieldCheck, CreditCard, ArrowRight, X, Package, Headphones, Award, Zap } from 'lucide-react';
+import { getOptimizedImageUrl, imgFallbackTo } from '../utils/image';
 
 const ICON_MAP = {
     truck: Truck,
@@ -235,9 +236,12 @@ const HomePage = () => {
                                 className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${index === currentHeroSlide ? 'opacity-100' : 'opacity-0'}`}
                             >
                                 <img
-                                    src={slide.image}
+                                    src={getOptimizedImageUrl(slide.image, 1600)}
+                                    onError={imgFallbackTo(slide.image)}
                                     alt={`${slide.title}`}
                                     loading={index === 0 ? 'eager' : 'lazy'}
+                                    fetchPriority={index === 0 ? 'high' : 'low'}
+                                    decoding={index === 0 ? 'sync' : 'async'}
                                     className={`w-full h-full object-cover ${index === 0 ? 'object-[center_25%]' : ''}`}
                                 />
                             </div>
@@ -377,9 +381,11 @@ const HomePage = () => {
                                     className="group relative h-80 rounded-2xl overflow-hidden cursor-pointer shadow-xl hover:shadow-2xl transition-all duration-500"
                                 >
                                     <img
-                                        src={cat.image}
+                                        src={getOptimizedImageUrl(cat.image, 600)}
+                                        onError={imgFallbackTo(cat.image)}
                                         alt={cat.name}
                                         loading="lazy"
+                                        decoding="async"
                                         className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
                                     />
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent transition-opacity group-hover:opacity-80"></div>

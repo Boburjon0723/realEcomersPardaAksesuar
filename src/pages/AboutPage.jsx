@@ -3,10 +3,11 @@ import { Award, Users, TrendingUp, Heart, CheckCircle } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useApp } from '../hooks/useApp';
 import PageMeta from '../components/common/PageMeta';
-import aboutLuxuryLivingImage from '../assets/images/hero-luxury-living-room.png';
-import aboutCurtainImage from '../assets/images/about-curtain-accessories.png';
+import aboutLuxuryLivingImage from '../assets/images/hero-luxury-living-room.jpg';
+import aboutCurtainImage from '../assets/images/about-curtain-accessories.jpg';
 import MissionImageCarousel from '../components/about/MissionImageCarousel';
 import { getMissionImageUrls } from '../utils/aboutMissionImages';
+import { getOptimizedImageUrl, imgFallbackTo } from '../utils/image';
 
 const AboutPage = () => {
     const { t } = useLanguage();
@@ -30,7 +31,9 @@ const AboutPage = () => {
             <div className="relative bg-gray-900 text-white py-24 px-4 overflow-hidden">
                 <div className="absolute inset-0 z-0 opacity-40">
                     <img
-                        src={settings?.about_hero_image || aboutLuxuryLivingImage}
+                        src={getOptimizedImageUrl(settings?.about_hero_image, 1600) || aboutLuxuryLivingImage}
+                        onError={imgFallbackTo(settings?.about_hero_image || aboutLuxuryLivingImage, aboutLuxuryLivingImage)}
+                        fetchPriority="high"
                         alt="Curtain Background"
                         className="w-full h-full object-cover"
                     />

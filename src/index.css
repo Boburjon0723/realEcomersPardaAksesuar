@@ -729,3 +729,85 @@ input[type=number] {
     color: var(--color-gray-900);
   }
 }
+/* ============================================
+   O'TISH VA BOSISH ANIMATSIYALARI
+   ============================================ */
+
+/* Tugma bosilganda yengil «bosilish».
+   `scale` xossasi ishlatiladi — Tailwind `transform` (translate, hover:scale) bilan to'qnashmaydi. */
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active {
+  scale: 0.96;
+}
+button[data-no-press]:active,
+[role="button"][data-no-press]:active {
+  scale: none;
+}
+
+/* Sahifa almashganda silliq paydo bo'lish.
+   fill-mode yo'q — animatsiya tugagach transform qolmaydi (fixed/sticky elementlar siljimaydi). */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-enter {
+  animation: pageEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Savatga qo'shilganda savat belgisi «sakraydi» */
+@keyframes cartBump {
+  0% { scale: 1; }
+  30% { scale: 1.28; }
+  55% { scale: 0.92; }
+  80% { scale: 1.06; }
+  100% { scale: 1; }
+}
+.animate-cart-bump {
+  animation: cartBump 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes badgePop {
+  0% { scale: 0.4; opacity: 0; }
+  60% { scale: 1.2; opacity: 1; }
+  100% { scale: 1; }
+}
+.animate-badge-pop {
+  animation: badgePop 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .animate-cart-bump,
+  .animate-badge-pop {
+    animation: none !important;
+  }
+  button:not(:disabled):active,
+  [role="button"]:active {
+    scale: none;
+  }
+}
+
+/* Kategoriya almashganda mahsulotlar ro'yxati birdaniga emas, silliq paydo bo'ladi */
+@keyframes gridSwapEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.grid-swap-enter {
+  animation: gridSwapEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .grid-swap-enter {
+    animation: none !important;
+  }
+}
