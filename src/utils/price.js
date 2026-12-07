@@ -1,3 +1,5 @@
+import { isWholesaleSite } from './siteMode';
+
 // Narxni dollorda formatlash (CRM da narx USD da kiritiladi)
 export const formatPriceUSD = (price) => {
     if (price == null || isNaN(Number(price))) return '$0';
@@ -159,3 +161,47 @@ export const formatProductPriceDisplay = (price, product) => {
     if (w) return `${base} / kg · ${w}`;
     return `${base} / kg`;
 };
+
+/**
+ * Bosqichli optom narxlar (CRM: products.price_tiers = [{ min, price }]).
+ * Faqat optom saytda. Asosiy narx (product.price) 1 dan birinchi bosqichgacha.
+ * Qaytaradi: [{ min, max, price }] — max oxirgisida Infinity.
+ */
+export function getPriceTiers(product) {
+    if (!product || !isWholesaleSite()) return [];
+    const base = Number(product.price) || 0;
+    const raw = Array.isArray(product.price_tiers) ? product.price_tiers : [];
+    const byMin = new Map();
+    for (const t of raw) {
+        const min = Number(t?.min);
+        const price = Number(t?.price);
+        if (!Number.isFinite(min) || !Number.isFinite(price) || min <= 1 || price <= 0) continue;
+        byMin.set(min, price);
+    }
+    if (!byMin.size || base <= 0) return [];
+    const steps = [[product.is_kg ? 0 : 1, base], ...[...byMin.entries()].sort((a, b) => a[0] - b[0])];
+    const step = product.is_kg ? 0.001 : 1;
+    return steps.map(([min, price], i) => ({
+        min,
+        max: i + 1 < steps.length ? Math.round((steps[i + 1][0] - step) * 1000) / 1000 : Infinity,
+        price,
+    }));
+}
+
+/** Miqdor bo‘yicha 1 dona (kg) narxi. Bosqich yo‘q bo‘lsa — product.price. */
+export function tierUnitPrice(product, quantity) {
+    const base = Number(product?.price) || 0;
+    const tiers = getPriceTiers(product);
+    if (!tiers.length) return base;
+    const q = Number(quantity) || 0;
+    let unit = base;
+    for (const t of tiers) if (q >= t.min) unit = t.price;
+    return unit;
+}
+
+/** Eng arzon bosqich narxi (kartochkada «… dan» uchun). Bosqich yo‘q — null. */
+export function lowestTierPrice(product) {
+    const tiers = getPriceTiers(product);
+    if (tiers.length < 2) return null;
+    return Math.min(...tiers.map((t) => t.price));
+}

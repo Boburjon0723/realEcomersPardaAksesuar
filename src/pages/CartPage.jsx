@@ -11,7 +11,7 @@ import { getOptimizedImageUrl, imgFallbackTo } from '../utils/image';
 import { useModelViewer } from '../utils/modelViewer';
 
 const CartPage = () => {
-    const { cart, removeFromCart, updateQuantity, calculatePrice, getTotalPrice, setCurrentPage, settings, currentUser, clearCart } = useApp();
+    const { cart, removeFromCart, updateQuantity, cartUnitPrice, getTotalPrice, setCurrentPage, settings, currentUser, clearCart } = useApp();
     useModelViewer((cart || []).some((i) => i?.model_3d_url));
     const { language, t, translateColor } = useLanguage();
     const { isAdmin } = useAuth();
@@ -34,8 +34,8 @@ const CartPage = () => {
             const n = Number(String(raw).trim().replace(/\s/g, '').replace(',', '.'));
             if (Number.isFinite(n) && n >= 0) return n;
         }
-        return Number(calculatePrice(item, item.quantity)) || 0;
-    }, [calculatePrice]);
+        return Number(cartUnitPrice(item)) || 0;
+    }, [cartUnitPrice]);
 
     useEffect(() => {
         if (!adminError || !adminModalOpen) return;
@@ -48,7 +48,7 @@ const CartPage = () => {
             const next = { ...prev };
             for (const item of cart) {
                 if (!(item.cartItemId in next) || next[item.cartItemId] === '') {
-                    const unit = Number(calculatePrice(item, item.quantity)) || 0;
+                    const unit = Number(cartUnitPrice(item)) || 0;
                     next[item.cartItemId] = String(unit);
                 }
             }
@@ -63,7 +63,7 @@ const CartPage = () => {
             phone: (currentUser?.phone || '').trim(),
         }));
         setAdminModalOpen(true);
-    }, [calculatePrice, cart, currentUser?.name, currentUser?.phone]);
+    }, [cartUnitPrice, cart, currentUser?.name, currentUser?.phone]);
 
     useEffect(() => {
         if (!isAdmin) return;
@@ -71,7 +71,7 @@ const CartPage = () => {
             const next = { ...prev };
             for (const item of cart) {
                 if (!(item.cartItemId in next)) {
-                    const unit = Number(calculatePrice(item, item.quantity)) || 0;
+                    const unit = Number(cartUnitPrice(item)) || 0;
                     next[item.cartItemId] = String(unit);
                 }
             }
@@ -80,7 +80,7 @@ const CartPage = () => {
             }
             return next;
         });
-    }, [isAdmin, cart, calculatePrice]);
+    }, [isAdmin, cart, cartUnitPrice]);
 
     const adminCartTotal = cart.reduce((sum, item) => {
         const unit = parseAdminUnitPrice(adminLinePrices[item.cartItemId], item);
@@ -264,7 +264,7 @@ const CartPage = () => {
                         </div>
                         ) : null}
                     {group.items.map(item => {
-                        const catalogUnit = calculatePrice(item, item.quantity);
+                        const catalogUnit = cartUnitPrice(item);
                         const displayUnit = isAdmin
                             ? parseAdminUnitPrice(adminLinePrices[item.cartItemId], item)
                             : catalogUnit;

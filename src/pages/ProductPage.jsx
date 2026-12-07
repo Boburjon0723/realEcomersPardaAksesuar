@@ -10,7 +10,8 @@ import ThreeSixtyViewer from '../components/product/ThreeSixtyViewer';
 import { getAllColors, getProductById } from '../services/supabase/products';
 import { supabase } from '../supabaseClient';
 import { getShareableUrl } from '../utils/siteUrl';
-import { formatProductPriceDisplay } from '../utils/price';
+import { formatProductPriceDisplay, getPriceTiers, tierUnitPrice } from '../utils/price';
+import PriceTiersTable from '../components/product/PriceTiersTable';
 import { isWholesaleSite } from '../utils/siteMode';
 import { Box } from 'lucide-react';
 import { useModelViewer } from '../utils/modelViewer';
@@ -262,13 +263,21 @@ const ProductPage = () => {
 
     // Calculate price with discount (faqat optom saytda)
     const wholesaleMode = isWholesaleSite();
-    const finalPrice = wholesaleMode
+    const hasTiers = getPriceTiers(selectedProduct).length > 1;
+    // Bosqich: yagona tanlovda — miqdor; bir nechta rangda — jami miqdor
+    const tierQty = showBulkOrder
+        ? Object.values(bulkQuantities).reduce((s, v) => s + (Number(v) || 0), 0)
+        : Number(quantity) || 0;
+    const finalPrice = wholesaleMode && !hasTiers
         ? selectedProduct.priceRanges?.find(r => quantity >= r.min && quantity <= r.max)
         : null;
     const discount = finalPrice ? finalPrice.discount : 0;
-    const priceWithDiscount = wholesaleMode
-        ? selectedProduct.price * (1 - discount / 100)
-        : selectedProduct.price;
+    const priceWithDiscount = hasTiers
+        ? tierUnitPrice(selectedProduct, Math.max(1, tierQty))
+        : wholesaleMode
+            ? selectedProduct.price * (1 - discount / 100)
+            : selectedProduct.price;
+    const tierSaving = hasTiers && priceWithDiscount < selectedProduct.price;
     const favorite = isFavorite(selectedProduct.id);
 
     const productName = selectedProduct?.[`name_${language}`] || selectedProduct?.name || t('shop');
@@ -483,7 +492,7 @@ const ProductPage = () => {
                                 <div className="text-3xl sm:text-4xl font-bold text-gray-900">
                                     {formatProductPriceDisplay(priceWithDiscount, selectedProduct)}
                                 </div>
-                                {discount > 0 && (
+                                {(discount > 0 || tierSaving) && (
                                     <div className="text-xl text-gray-400 line-through mb-1">
                                         {formatProductPriceDisplay(selectedProduct.price, selectedProduct)}
                                     </div>
@@ -496,6 +505,8 @@ const ProductPage = () => {
                             )}
                         </div>
 
+
+                        <PriceTiersTable product={selectedProduct} quantity={Math.max(1, tierQty)} t={t} />
 
                         {/* Bulk Order Toggle — faqat optom sayt */}
                         {wholesaleMode && selectedProduct.colors?.length > 1 && (

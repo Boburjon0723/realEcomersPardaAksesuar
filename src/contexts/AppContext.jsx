@@ -3,6 +3,7 @@ import { getSettings } from '../services/supabase/settings';
 import { supabase, isPasswordRecoveryPending, markPasswordRecoveryPending } from '../supabaseClient';
 import { mapAuthUserToAppUser } from '../utils/mapAuthUser';
 import { isWholesaleSite } from '../utils/siteMode';
+import { getPriceTiers, tierUnitPrice } from '../utils/price';
 
 export const AppContext = createContext();
 
@@ -201,17 +202,31 @@ export const AppProvider = ({ children }) => {
     }, []);
 
     const calculatePrice = useCallback((product, quantity) => {
+        if (product && getPriceTiers(product).length) return tierUnitPrice(product, quantity);
         if (!product || !product.priceRanges || !isWholesaleSite()) return product?.price || 0;
         const range = product.priceRanges.find(r => quantity >= r.min && quantity <= r.max);
         const discount = range ? range.discount : 0;
         return product.price * (1 - discount / 100);
     }, []);
 
+    /** Bir mahsulotning savatdagi jami miqdori (barcha ranglar) — optom bosqichi shunga qarab */
+    const productQtyInCart = useCallback(
+        (productId) =>
+            cart.reduce((s, it) => (String(it.id) === String(productId) ? s + (Number(it.quantity) || 0) : s), 0),
+        [cart]
+    );
+
+    /** Savatdagi qatorning 1 dona narxi (optom bosqichi bilan) */
+    const cartUnitPrice = useCallback(
+        (item) => calculatePrice(item, Math.max(Number(item?.quantity) || 0, productQtyInCart(item?.id))),
+        [calculatePrice, productQtyInCart]
+    );
+
     const getTotalPrice = useCallback(() => {
         return cart.reduce((total, item) => {
-            return total + calculatePrice(item, item.quantity) * item.quantity;
+            return total + cartUnitPrice(item) * item.quantity;
         }, 0);
-    }, [cart, calculatePrice]);
+    }, [cart, cartUnitPrice]);
 
     const getCartCount = useCallback(() => {
         return cart.reduce((total, item) => total + item.quantity, 0);
@@ -239,6 +254,7 @@ export const AppProvider = ({ children }) => {
             updateQuantity,
             clearCart,
             calculatePrice,
+            cartUnitPrice,
             getTotalPrice,
             getCartCount,
             favorites,
@@ -278,6 +294,7 @@ export const AppProvider = ({ children }) => {
             updateQuantity,
             clearCart,
             calculatePrice,
+            cartUnitPrice,
             getTotalPrice,
             getCartCount,
             toggleFavorite,

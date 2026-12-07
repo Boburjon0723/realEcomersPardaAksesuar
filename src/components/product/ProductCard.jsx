@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Heart, Star, ShoppingBag, Eye, Box } from 'lucide-react';
 import { useApp } from '../../hooks/useApp';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { formatProductPriceDisplay } from '../../utils/price';
+import { formatProductPriceDisplay, formatPriceUSD, lowestTierPrice } from '../../utils/price';
 import { getOptimizedImageUrl, imgFallbackTo } from '../../utils/image';
 import { useModelViewer } from '../../utils/modelViewer';
 
@@ -38,6 +38,7 @@ const ProductCard = ({ product, onQuickView }) => {
     const categoryName = product.categories?.[`name_${language}`] || product.categories?.name || (typeof product.category === 'object' ? (product.category?.[`name_${language}`] || product.category?.name) : product.category) || '';
     const productName = product[`name_${language}`] || product.name;
     const displayPrice = formatProductPriceDisplay(product.price, product);
+    const tierLow = lowestTierPrice(product);
 
     /** Bir kartada ko‘rinadigan rang variantlari (swatch) — takrorlarsiz */
     const variantColors = useMemo(() => {
@@ -269,6 +270,14 @@ const ProductCard = ({ product, onQuickView }) => {
                         <span className="font-bold text-base sm:text-lg text-gray-900">
                             {displayPrice}
                         </span>
+                        {tierLow != null ? (
+                            <span className="text-[11px] sm:text-xs font-semibold text-emerald-700">
+                                {t('tierCardLabel') || 'Optom'}:{' '}
+                                {language === 'uz'
+                                    ? `${formatPriceUSD(tierLow)}${product.is_kg ? ' / kg' : ''} ${t('tierFrom') || 'dan'}`
+                                    : `${t('tierFrom') || 'from'} ${formatPriceUSD(tierLow)}${product.is_kg ? ' / kg' : ''}`}
+                            </span>
+                        ) : null}
                         {product.oldPrice && (
                             <span className="text-sm text-gray-400 line-through">
                                 {formatProductPriceDisplay(product.oldPrice, product)}
