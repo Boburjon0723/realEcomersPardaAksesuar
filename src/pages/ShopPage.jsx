@@ -158,7 +158,7 @@ const ShopPage = () => {
             <Breadcrumb items={breadcrumbItems} />
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-center mb-8">
-                <h1 className="text-3xl font-display font-bold text-gray-900 mb-4 md:mb-0">
+                <h1 key={selectedKey} className="cat-title-swap text-3xl font-display font-bold text-gray-900 mb-4 md:mb-0">
                     {selectedCategory ? (
                         categories.find(c => c.name === selectedCategory.category)?.[`name_${language}`] || selectedCategory.category
                     ) : (t('shopAll') || 'Shop All Products')}
@@ -246,7 +246,7 @@ const ShopPage = () => {
                 {/* Product Grid */}
                 <div ref={gridTopRef} className="flex-1 min-w-0 rounded-2xl bg-gray-50/80 p-2 sm:p-4 md:p-6 scroll-mt-32">
                     {selectedCategory && (
-                        <div className="mb-6 flex items-center">
+                        <div key={selectedKey} className="cat-title-swap mb-6 flex items-center">
                             <span className="text-gray-600 mr-2">{t('activeFilter') || 'Active Filter'}:</span>
                             <span className="inline-flex items-center px-3 py-1 bg-primary/10 text-primary rounded-full text-sm font-medium">
                                 {categories.find(c => c.name === selectedCategory.category)?.[`name_${language}`] || selectedCategory.category}

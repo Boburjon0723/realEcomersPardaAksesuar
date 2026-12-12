@@ -61,7 +61,7 @@ const Sidebar = ({ counts = null, totalCount = null }) => {
                                 {counts && (
                                     <span className="text-xs tabular-nums text-gray-400">{counts[category.name] || 0}</span>
                                 )}
-                                {selectedCategory?.category === category.name && <ChevronRight className="w-4 h-4" />}
+                                {selectedCategory?.category === category.name && <ChevronRight className="w-4 h-4 cat-chevron-in" />}
                             </span>
                         </button>
                     );

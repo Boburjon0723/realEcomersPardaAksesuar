@@ -110,7 +110,7 @@ const Header = () => {
                                         setSearchQuery('');
                                     }
                                 }}
-                                className={`text-sm font-medium transition-colors capitalize px-2 py-1 rounded-lg ${isNavActive(page)
+                                className={`text-sm font-medium transition-all duration-300 capitalize px-2 py-1 rounded-lg ${isNavActive(page)
                                     ? 'text-primary bg-primary/10'
                                     : 'text-gray-700 hover:text-primary hover:bg-gray-50'}`}
                             >
