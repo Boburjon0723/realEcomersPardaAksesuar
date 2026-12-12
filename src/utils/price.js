@@ -205,3 +205,29 @@ export function lowestTierPrice(product) {
     if (tiers.length < 2) return null;
     return Math.min(...tiers.map((t) => t.price));
 }
+
+/**
+ * Kategoriya bo‘yicha optom narx (CRM: categories.wholesale_mid_qty / wholesale_low_qty).
+ * Savatda shu kategoriyadan jami miqdor (kg ham qo‘shiladi):
+ *   wholesale_mid_qty dan → mahsulotning o‘rta narxi (price_tiers 1-bosqich narxi)
+ *   wholesale_low_qty dan → past narxi (price_tiers 2-bosqich narxi)
+ * Kerakli daraja narxi yo‘q bo‘lsa — asosiy narx. Faqat optom saytda.
+ * CRM dagi src/lib/wholesalePrice.js bilan bir xil qoida.
+ */
+export function categoryTierUnitPrice(product, category, categoryQty) {
+    const base = Number(product?.price) || 0;
+    if (!product || !category || !isWholesaleSite()) return base;
+    const pos = (v) => {
+        const n = Number(String(v ?? '').trim().replace(',', '.'));
+        return Number.isFinite(n) && n > 0 ? n : null;
+    };
+    const mid = pos(category.wholesale_mid_qty);
+    const low = pos(category.wholesale_low_qty);
+    if (mid == null && low == null) return base;
+    // getPriceTiers: [asosiy, 1-bosqich, 2-bosqich, ...]
+    const tiers = getPriceTiers(product);
+    const q = Number(categoryQty) || 0;
+    if (low != null && q >= low) return tiers[2]?.price ?? base;
+    if (mid != null && q >= mid) return tiers[1]?.price ?? base;
+    return base;
+}

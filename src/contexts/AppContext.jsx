@@ -1,11 +1,16 @@
 import React, { createContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { useSettingsLive } from '../hooks/useLiveStore';
+import { useSettingsLive, useCategories } from '../hooks/useLiveStore';
 import { supabase, isPasswordRecoveryPending, markPasswordRecoveryPending } from '../supabaseClient';
 import { mapAuthUserToAppUser } from '../utils/mapAuthUser';
 import { isWholesaleSite } from '../utils/siteMode';
-import { getPriceTiers, tierUnitPrice } from '../utils/price';
+import { getPriceTiers, tierUnitPrice, categoryTierUnitPrice } from '../utils/price';
 
 export const AppContext = createContext();
+
+const itemCategoryId = (item) => {
+    const id = item?.category_id ?? item?.categoryId;
+    return id != null && id !== '' ? String(id) : null;
+};
 
 export const AppProvider = ({ children }) => {
     const [currentUser, setCurrentUser] = useState(null);
@@ -214,10 +219,39 @@ export const AppProvider = ({ children }) => {
         [cart]
     );
 
-    /** Savatdagi qatorning 1 dona narxi (optom bosqichi bilan) */
+    // Kategoriya optom chegaralari (CRM'da o'zgarsa realtime yangilanadi)
+    const categoriesLive = useCategories();
+    const categoriesById = useMemo(() => {
+        const map = new Map();
+        for (const c of categoriesLive.data || []) if (c?.id != null) map.set(String(c.id), c);
+        return map;
+    }, [categoriesLive.data]);
+
+    /** Savatdagi har bir kategoriyaning jami miqdori (kg ham qo'shiladi) */
+    const categoryQtyInCart = useMemo(() => {
+        const map = new Map();
+        for (const it of cart) {
+            const cid = itemCategoryId(it);
+            if (!cid) continue;
+            map.set(cid, (map.get(cid) || 0) + (Number(it.quantity) || 0));
+        }
+        return map;
+    }, [cart]);
+
+    /**
+     * Savatdagi qatorning 1 dona narxi: mahsulot bosqichi (shu mahsulot jami miqdori bo'yicha)
+     * va kategoriya sharti (kategoriya jami miqdori bo'yicha) — arzonrog'i.
+     */
     const cartUnitPrice = useCallback(
-        (item) => calculatePrice(item, Math.max(Number(item?.quantity) || 0, productQtyInCart(item?.id))),
-        [calculatePrice, productQtyInCart]
+        (item) => {
+            const own = calculatePrice(item, Math.max(Number(item?.quantity) || 0, productQtyInCart(item?.id)));
+            const cid = itemCategoryId(item);
+            const category = cid ? categoriesById.get(cid) : null;
+            if (!category) return own;
+            const byCategory = categoryTierUnitPrice(item, category, categoryQtyInCart.get(cid) || 0);
+            return Math.min(own, byCategory);
+        },
+        [calculatePrice, productQtyInCart, categoriesById, categoryQtyInCart]
     );
 
     const getTotalPrice = useCallback(() => {
