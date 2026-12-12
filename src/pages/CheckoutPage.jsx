@@ -5,7 +5,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import PageMeta from '../components/common/PageMeta';
 import { createOrder, uploadReceipt } from '../services/supabase/orders';
-import { getSettings } from '../services/supabase/settings';
+import { useSettingsLive } from '../hooks/useLiveStore';
 import { OTHER_VALUE, UZBEKISTAN_REGIONS, getCitiesForRegion } from '../data/uzbekistanDelivery';
 import { supabase } from '../supabaseClient';
 import { getOrderSource } from '../utils/siteMode';
@@ -33,7 +33,8 @@ const CheckoutPage = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [receiptFile, setReceiptFile] = useState(null);
-    const [settings, setSettings] = useState(null);
+    // To'lov kartalari va h.k. — CRM'da o'zgarsa darhol yangilanadi
+    const settings = useSettingsLive().data || null;
     const [formData, setFormData] = useState({
         name: currentUser?.name || '',
         phone: currentUser?.phone || '',
@@ -48,16 +49,6 @@ const CheckoutPage = () => {
     /** `customers.country` JWT da bo‘lmasa ham yetkazib berish rejimini to‘g‘ri tanlash */
     const [profileCountryFromDb, setProfileCountryFromDb] = useState(null);
 
-    useEffect(() => {
-        const fetchSettings = async () => {
-            // ... existing code ...
-            const result = await getSettings();
-            if (result.success) {
-                setSettings(result.settings);
-            }
-        };
-        fetchSettings();
-    }, []);
 
     /** Sessiya kechiksa yoki ma'lumot `customers`da bo'lsa — formani to'ldirish (birinchi render bo'sh qolmasin) */
     useEffect(() => {

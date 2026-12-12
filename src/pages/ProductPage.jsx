@@ -7,7 +7,8 @@ import PageMeta from '../components/common/PageMeta';
 import Breadcrumb from '../components/common/Breadcrumb';
 import ProductGallery from '../components/product/ProductGallery';
 import ThreeSixtyViewer from '../components/product/ThreeSixtyViewer';
-import { getAllColors, getProductById } from '../services/supabase/products';
+import { getAllColors } from '../services/supabase/products';
+import { useProductLive } from '../hooks/useLiveStore';
 import { supabase } from '../supabaseClient';
 import { getShareableUrl } from '../utils/siteUrl';
 import { formatProductPriceDisplay, getPriceTiers, tierUnitPrice } from '../utils/price';
@@ -42,39 +43,17 @@ const ProductPage = () => {
     const { productId } = useParams();
     const { selectedProduct, setSelectedProduct, currentUser, addToCart, setCurrentPage, setSelectedCategory, addToRecentlyViewed, toggleFavorite, isFavorite, settings } = useApp();
     useModelViewer(Boolean(selectedProduct?.model_3d_url));
-    const [loadingProduct, setLoadingProduct] = useState(true);
-    const [loadError, setLoadError] = useState(false);
-
+    // Mahsulot brauzerda saqlanadi va CRM'da narx/ombor o'zgarsa sahifa realtime yangilanadi.
+    // Kartochkadan kelganda (selectedProduct) darhol ko'rsatiladi, yangisi orqada keladi.
+    const productLive = useProductLive(productId);
+    const liveProduct = productLive.data;
     useEffect(() => {
-        if (!productId) {
-            setLoadingProduct(false);
-            setLoadError(true);
-            return;
-        }
-        if (String(selectedProduct?.id) === String(productId)) {
-            setLoadingProduct(false);
-            setLoadError(false);
-            return;
-        }
-        let cancelled = false;
-        (async () => {
-            setLoadingProduct(true);
-            setLoadError(false);
-            const res = await getProductById(productId);
-            if (cancelled) return;
-            if (res.success && res.product) {
-                setSelectedProduct(res.product);
-                setLoadError(false);
-            } else {
-                setSelectedProduct(null);
-                setLoadError(true);
-            }
-            setLoadingProduct(false);
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, [productId, selectedProduct?.id, setSelectedProduct]);
+        if (liveProduct && String(liveProduct.id) === String(productId)) setSelectedProduct(liveProduct);
+    }, [liveProduct, productId, setSelectedProduct]);
+    const hasCurrent = String(selectedProduct?.id) === String(productId);
+    // null — mahsulot o'chirilgan/topilmadi; error — tarmoq xatosi va saqlangan nusxa yo'q
+    const loadError = !productId || liveProduct === null || (!hasCurrent && productLive.error);
+    const loadingProduct = !loadError && !hasCurrent;
     const { language, t, translateColor, swatchColor } = useLanguage();
     const [quantity, setQuantity] = useState(1);
     const [activeTab, setActiveTab] = useState('description');
@@ -86,6 +65,7 @@ const ProductPage = () => {
     const [bulkQuantities, setBulkQuantities] = useState({});
     const [showBulkOrder, setShowBulkOrder] = useState(false);
     const [viewMode, setViewMode] = useState(selectedProduct?.model_3d_url ? '3d' : 'image');
+    const colorsKey = (selectedProduct?.colors || []).join('|');
     const [, setShareCopied] = useState(false);
     const [colorMap, setColorMap] = useState({});
 
@@ -187,7 +167,9 @@ const ProductPage = () => {
             if (selectedProduct.model_3d_url) setViewMode('3d');
             else setViewMode('image');
         }
-    }, [selectedProduct?.id, selectedProduct?.color, selectedProduct?.colors, selectedProduct?.model_3d_url, fetchReviews]);
+        // colors massivining o'zi emas, tarkibi — realtime yangilanishda tanlangan rang tushib ketmasin
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedProduct?.id, selectedProduct?.color, colorsKey, selectedProduct?.model_3d_url, fetchReviews]);
 
     // Update 3D model color when selectedColor changes or when model loads
     React.useEffect(() => {

@@ -811,3 +811,106 @@ button[data-no-press]:active,
     animation: none !important;
   }
 }
+
+/* ============================================
+   TUGMA TO'LQINI (ripple) — src/utils/motion.js
+   ============================================ */
+.ripple-host-rel {
+  position: relative;
+}
+.ripple-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+}
+.ripple-dot {
+  position: absolute;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.18;
+  transform: scale(0);
+  animation: rippleGrow 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes rippleGrow {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* ============================================
+   PASTGA AYLANTIRGANDA PAYDO BO'LISH — src/utils/motion.js
+   `translate` xossasi — Tailwind hover:-translate-y bilan to'qnashmaydi
+   ============================================ */
+.reveal-pending {
+  opacity: 0;
+}
+.reveal-in {
+  animation: revealIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes revealIn {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* ============================================
+   SAHIFA O'TISHIDA YUQORIDAGI PROGRESS CHIZIG'I
+   ============================================ */
+.route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 9999;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, #054d3b, #d4af37);
+  box-shadow: 0 0 8px rgba(212, 175, 55, 0.6);
+}
+.route-progress[data-state="loading"] {
+  animation: routeProgressGrow 8s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+}
+.route-progress[data-state="done"] {
+  animation: routeProgressDone 0.45s ease-out forwards;
+}
+@keyframes routeProgressGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(0.92); }
+}
+@keyframes routeProgressDone {
+  0% { transform: scaleX(var(--rp-from, 0.6)); opacity: 1; }
+  60% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+/* Sahifa skeleti (lazy sahifa yuklanayotganda) */
+.page-skeleton-block {
+  border-radius: 1rem;
+  background: linear-gradient(90deg, #f3f4f6 0%, #e5e7eb 50%, #f3f4f6 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ripple-dot,
+  .reveal-in,
+  .route-progress {
+    animation: none !important;
+  }
+  .reveal-pending {
+    opacity: 1;
+  }
+  .route-progress {
+    display: none;
+  }
+}

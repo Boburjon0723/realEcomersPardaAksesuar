@@ -57,6 +57,7 @@ const ProductCard = ({ product, onQuickView }) => {
 
     return (
         <div
+            data-reveal
             className="group flex flex-col bg-white rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.08)] hover:shadow-[0_20px_50px_rgba(5,77,59,0.15)] transition-all duration-400 overflow-hidden border border-gray-200 hover:border-primary/30 hover:-translate-y-1"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}

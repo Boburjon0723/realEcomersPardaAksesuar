@@ -4,8 +4,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import PageMeta from '../components/common/PageMeta';
 import ProductGrid from '../components/product/ProductGrid';
 import Sidebar from '../components/layout/Sidebar'; // Reusing existing Sidebar logic but wrapping it
-import { getAllProducts } from '../services/supabase/products';
-import { getAllCategories } from '../services/supabase/categories';
+import { useActiveProducts, useCategories } from '../hooks/useLiveStore';
 import { sortProductsForDisplay } from '../utils/productSort';
 import Breadcrumb from '../components/common/Breadcrumb';
 import { X, Search } from 'lucide-react';
@@ -13,29 +12,16 @@ import { X, Search } from 'lucide-react';
 const ShopPage = () => {
     const { searchQuery, setSearchQuery, selectedCategory, setSelectedCategory, setCurrentPage, settings } = useApp();
     const { language, t } = useLanguage();
-    const [products, setProducts] = useState([]);
-    const [categories, setCategories] = useState([]);
-    const [loading, setLoading] = useState(true);
+    // Brauzerda saqlangan + CRM'dan realtime yangilanadigan ma'lumot
+    const productsLive = useActiveProducts();
+    const categoriesLive = useCategories();
+    const products = useMemo(() => productsLive.data || [], [productsLive.data]);
+    const categories = useMemo(() => categoriesLive.data || [], [categoriesLive.data]);
+    const loading = productsLive.loading;
     const gridTopRef = useRef(null);
     const chipsRef = useRef(null);
     const [headerH, setHeaderH] = useState(56);
     const [sortBy, setSortBy] = useState('newest'); // newest | price_asc | price_desc
-
-    useEffect(() => {
-        const fetchData = async () => {
-            setLoading(true);
-            const [productsResult, categoriesResult] = await Promise.all([
-                getAllProducts(true),
-                getAllCategories()
-            ]);
-
-            if (productsResult.success) setProducts(productsResult.products);
-            if (categoriesResult.success) setCategories(categoriesResult.categories);
-
-            setLoading(false);
-        };
-        fetchData();
-    }, []);
 
     // Telefonda kategoriya chiplari sarlavha ostida yopishib turishi uchun sarlavha balandligi
     useEffect(() => {

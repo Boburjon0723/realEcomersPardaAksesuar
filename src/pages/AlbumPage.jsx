@@ -1,27 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../hooks/useApp';
 import { useLanguage } from '../contexts/LanguageContext';
 import PageMeta from '../components/common/PageMeta';
-import { getAlbumImages } from '../services/supabase/albumImages';
+import { useAlbumImages } from '../hooks/useLiveStore';
 import { ArrowRight, Images, X } from 'lucide-react';
 import { getOptimizedImageUrl, imgFallbackTo } from '../utils/image';
 
 const AlbumPage = () => {
     const { setCurrentPage, settings } = useApp();
     const { language, t } = useLanguage();
-    const [albumImages, setAlbumImages] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const albumLive = useAlbumImages();
+    const albumImages = albumLive.data || [];
+    const loading = albumLive.loading;
     const [selectedImage, setSelectedImage] = useState(null);
-
-    useEffect(() => {
-        const fetchData = async () => {
-            setLoading(true);
-            const res = await getAlbumImages();
-            if (res.success) setAlbumImages(res.images || []);
-            setLoading(false);
-        };
-        fetchData();
-    }, []);
 
     return (
         <>

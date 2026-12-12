@@ -71,6 +71,7 @@ export const getAllProducts = async (onlyActive = false) => {
             console.log('Database empty, returning mock data');
             return {
                 success: true,
+                isMock: true,
                 products: MOCK_PRODUCTS.map(mapProductFromDB)
             };
         }
@@ -84,6 +85,7 @@ export const getAllProducts = async (onlyActive = false) => {
         // On error (e.g. connection), also try mock data for resilience
         return {
             success: true,
+            isMock: true,
             products: MOCK_PRODUCTS.map(mapProductFromDB)
         };
     }
@@ -186,7 +188,8 @@ export const getProductById = async (productId) => {
             product: mapProductFromDB(data)
         };
     } catch (error) {
-        return { success: false, error: error.message };
+        // PGRST116 — qator yo'q (mahsulot o'chirilgan); noto'g'ri id formati (22P02) ham shunday
+        return { success: false, error: error.message, notFound: error.code === 'PGRST116' || error.code === '22P02' };
     }
 };
 

@@ -1,5 +1,5 @@
 import React, { createContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { getSettings } from '../services/supabase/settings';
+import { useSettingsLive } from '../hooks/useLiveStore';
 import { supabase, isPasswordRecoveryPending, markPasswordRecoveryPending } from '../supabaseClient';
 import { mapAuthUserToAppUser } from '../utils/mapAuthUser';
 import { isWholesaleSite } from '../utils/siteMode';
@@ -89,16 +89,14 @@ export const AppProvider = ({ children }) => {
             }
         });
 
-        const fetchSettings = async () => {
-            const result = await getSettings();
-            if (result.success) {
-                setSettings(result.settings);
-            }
-        };
-        fetchSettings();
-
         return () => subscription.unsubscribe();
     }, []);
+
+    // Sayt sozlamalari: saqlangan nusxa darhol, CRM'da o'zgarsa realtime yangilanadi
+    const settingsLive = useSettingsLive();
+    useEffect(() => {
+        if (settingsLive.data) setSettings(settingsLive.data);
+    }, [settingsLive.data]);
 
     // LocalStorage ga saqlash
     useEffect(() => {

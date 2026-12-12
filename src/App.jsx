@@ -19,6 +19,8 @@ import HomePage from './pages/HomePage';
 // Components
 import ChangePasswordModal from './components/auth/ChangePasswordModal';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import RouteProgress, { useRoutePending } from './components/common/RouteProgress';
+import { initMotion } from './utils/motion';
 import { useLanguage } from './contexts/LanguageContext';
 
 /**
@@ -47,27 +49,56 @@ function lazyWithRetry(factory) {
   );
 }
 
-const ShopPage = lazyWithRetry(() => import('./pages/ShopPage'));
-const ProductPage = lazyWithRetry(() => import('./pages/ProductPage'));
-const CartPage = lazyWithRetry(() => import('./pages/CartPage'));
-const CheckoutPage = lazyWithRetry(() => import('./pages/CheckoutPage'));
-const AboutPage = lazyWithRetry(() => import('./pages/AboutPage'));
-const ServicesPage = lazyWithRetry(() => import('./pages/ServicesPage'));
-const ContactPage = lazyWithRetry(() => import('./pages/ContactPage'));
-const MyOrdersPage = lazyWithRetry(() => import('./pages/MyOrdersPage'));
-const ProfilePage = lazyWithRetry(() => import('./pages/ProfilePage'));
-const AlbumPage = lazyWithRetry(() => import('./pages/AlbumPage'));
-const ShippingPage = lazyWithRetry(() => import('./pages/ShippingPage'));
-const ReturnsPage = lazyWithRetry(() => import('./pages/ReturnsPage'));
-const FaqPage = lazyWithRetry(() => import('./pages/FaqPage'));
-const TermsPage = lazyWithRetry(() => import('./pages/TermsPage'));
-const PrivacyPage = lazyWithRetry(() => import('./pages/PrivacyPage'));
-const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
+// Sahifa kodlarini brauzer bo'sh paytida oldindan yuklab qo'yamiz — o'tish darhol bo'ladi
+const pageImports = [];
+function page(factory) {
+  pageImports.push(factory);
+  return lazyWithRetry(factory);
+}
 
+const ShopPage = page(() => import('./pages/ShopPage'));
+const ProductPage = page(() => import('./pages/ProductPage'));
+const CartPage = page(() => import('./pages/CartPage'));
+const CheckoutPage = page(() => import('./pages/CheckoutPage'));
+const AboutPage = page(() => import('./pages/AboutPage'));
+const ServicesPage = page(() => import('./pages/ServicesPage'));
+const ContactPage = page(() => import('./pages/ContactPage'));
+const MyOrdersPage = page(() => import('./pages/MyOrdersPage'));
+const ProfilePage = page(() => import('./pages/ProfilePage'));
+const AlbumPage = page(() => import('./pages/AlbumPage'));
+const ShippingPage = page(() => import('./pages/ShippingPage'));
+const ReturnsPage = page(() => import('./pages/ReturnsPage'));
+const FaqPage = page(() => import('./pages/FaqPage'));
+const TermsPage = page(() => import('./pages/TermsPage'));
+const PrivacyPage = page(() => import('./pages/PrivacyPage'));
+const NotFoundPage = page(() => import('./pages/NotFoundPage'));
+
+function prefetchPages() {
+  const run = () => {
+    // Sekin internet yoki trafik tejash rejimida oldindan yuklamaymiz
+    const conn = navigator.connection;
+    if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
+    pageImports.reduce(
+      (chain, load) => chain.then(() => load().catch(() => {})),
+      Promise.resolve()
+    );
+  };
+  if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 4000 });
+  else setTimeout(run, 2500);
+}
+
+/** Sahifa kodi yuklanayotganda: aylanuvchi belgi o'rniga sahifa skeleti */
 function PageFallback() {
+  useRoutePending();
   return (
-    <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-live="polite">
-      <div className="h-10 w-10 animate-spin rounded-full border-2 border-gray-200 border-t-emerald-700" />
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pt-8 pb-16" role="status" aria-live="polite" aria-busy="true">
+      <div className="page-skeleton-block h-8 w-48 mb-4" />
+      <div className="page-skeleton-block h-4 w-72 max-w-full mb-8" />
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="page-skeleton-block aspect-[4/5]" />
+        ))}
+      </div>
     </div>
   );
 }
@@ -81,12 +112,19 @@ function MainLayout() {
   const location = useLocation();
   const { showPasswordRecovery, setShowPasswordRecovery } = useApp();
 
+  // Yangi sahifa tepadan ochiladi — darhol (html dagi smooth scroll bu yerda sekin «sirg'anish» beradi)
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [location.pathname]);
+
+  useEffect(() => {
+    initMotion();
+    prefetchPages();
+  }, []);
 
   return (
     <div className="min-h-screen bg-white flex flex-col font-sans text-gray-900 overflow-x-clip">
+      <RouteProgress />
       <Header />
       <main className="flex-1">
         <Suspense fallback={<PageFallback />}>

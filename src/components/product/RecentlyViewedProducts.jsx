@@ -1,38 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { useApp } from '../../hooks/useApp';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { getAllProducts } from '../../services/supabase/products';
+import { useActiveProducts } from '../../hooks/useLiveStore';
 import ProductGrid from './ProductGrid';
 
 const RecentlyViewedProducts = () => {
     const { recentlyViewed } = useApp();
     const { t } = useLanguage();
-    const [products, setProducts] = useState([]);
-    const [loading, setLoading] = useState(false);
-
-    useEffect(() => {
-        if (!recentlyViewed || recentlyViewed.length === 0) {
-            setProducts([]);
-            return;
-        }
-
-        const fetchProducts = async () => {
-            setLoading(true);
-            const result = await getAllProducts(true);
-            if (result.success && result.products) {
-                const ordered = recentlyViewed
-                    .map(id => result.products.find(p => p.id === id))
-                    .filter(Boolean);
-                setProducts(ordered);
-            } else {
-                setProducts([]);
-            }
-            setLoading(false);
-        };
-
-        fetchProducts();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [recentlyViewed?.length]);
+    const productsLive = useActiveProducts();
+    const loading = productsLive.loading;
+    const products = useMemo(() => {
+        const all = productsLive.data || [];
+        return (recentlyViewed || []).map((id) => all.find((p) => p.id === id)).filter(Boolean);
+    }, [productsLive.data, recentlyViewed]);
 
     if (!recentlyViewed || recentlyViewed.length === 0 || products.length === 0) return null;
 

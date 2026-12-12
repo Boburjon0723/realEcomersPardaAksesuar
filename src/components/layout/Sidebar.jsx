@@ -1,25 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useApp } from '../../hooks/useApp';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { getAllCategories } from '../../services/supabase/categories';
+import { useCategories } from '../../hooks/useLiveStore';
 
 const Sidebar = ({ counts = null, totalCount = null }) => {
     const { selectedCategory, setSelectedCategory } = useApp();
     const { t, language } = useLanguage();
-    const [categories, setCategories] = useState([]);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        const fetchCategories = async () => {
-            const result = await getAllCategories();
-            if (result.success) {
-                setCategories(result.categories || []);
-            }
-            setLoading(false);
-        };
-        fetchCategories();
-    }, []);
+    const categoriesLive = useCategories();
+    const categories = categoriesLive.data || [];
+    const loading = categoriesLive.loading;
 
     // Helper to handle selection. Since DB doesn't have subcategories, we just set category.
     const handleCategoryClick = (categoryName) => {

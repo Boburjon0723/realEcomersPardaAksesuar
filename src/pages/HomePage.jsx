@@ -4,11 +4,8 @@ import { useLanguage } from '../contexts/LanguageContext';
 import PageMeta from '../components/common/PageMeta';
 import ProductGrid from '../components/product/ProductGrid';
 import RecentlyViewedProducts from '../components/product/RecentlyViewedProducts';
-import { getAllProducts } from '../services/supabase/products';
 import { compareProductsCatalog } from '../utils/productSort';
-import { getActiveBanners } from '../services/supabase/banners';
-import { getAllCategories } from '../services/supabase/categories';
-import { getSiteBenefits } from '../services/supabase/siteBenefits';
+import { useActiveProducts, useBanners, useCategories, useSiteBenefits } from '../hooks/useLiveStore';
 import { supabase } from '../supabaseClient';
 import { Truck, ShieldCheck, CreditCard, ArrowRight, X, Package, Headphones, Award, Zap } from 'lucide-react';
 import { getOptimizedImageUrl, imgFallbackTo } from '../utils/image';
@@ -32,11 +29,20 @@ const FALLBACK_HERO_IMAGES = [
 const HomePage = () => {
     const { searchQuery, selectedCategory, setSelectedCategory, setCurrentPage, settings } = useApp();
     const { language, t } = useLanguage();
-    const [products, setProducts] = useState([]);
-    const [banners, setBanners] = useState([]);
-    const [categories, setCategories] = useState([]);
-    const [benefits, setBenefits] = useState([]);
-    const [loading, setLoading] = useState(true);
+    // Ma'lumot brauzerda saqlanadi (qayta kirganda darhol chiziladi) va CRM'dan realtime yangilanadi
+    const productsLive = useActiveProducts();
+    const bannersLive = useBanners();
+    const categoriesLive = useCategories();
+    const benefitsLive = useSiteBenefits();
+    const products = useMemo(() => productsLive.data || [], [productsLive.data]);
+    const banners = useMemo(() => bannersLive.data || [], [bannersLive.data]);
+    const benefits = useMemo(() => benefitsLive.data || [], [benefitsLive.data]);
+    const loading = productsLive.loading || categoriesLive.loading;
+    const categories = useMemo(() => (categoriesLive.data || []).map(cat => ({
+        ...cat,
+        image: cat.image_url || 'https://images.unsplash.com/photo-1513694203232-719a280e022f?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80',
+        count: products.filter(p => p.category_id === cat.id || p.category === cat.name).length
+    })), [categoriesLive.data, products]);
     const [currentHeroSlide, setCurrentHeroSlide] = useState(0);
     const [touchStart, setTouchStart] = useState(null);
     const [touchEnd, setTouchEnd] = useState(null);
@@ -58,6 +64,11 @@ const HomePage = () => {
     }, [banners, language, settings, t]);
 
     const slideCount = heroSlides.length;
+
+    // CRM'da banner o'chirilsa — joriy slayd chegaradan chiqmasin
+    useEffect(() => {
+        if (currentHeroSlide >= slideCount && slideCount > 0) setCurrentHeroSlide(0);
+    }, [currentHeroSlide, slideCount]);
 
     // Carousel timer va swipe handler
     useEffect(() => {
@@ -84,33 +95,6 @@ const HomePage = () => {
         setTouchStart(null);
         setTouchEnd(null);
     };
-
-    const fetchData = async () => {
-        setLoading(true);
-        const [productsResult, bannersResult, categoriesResult, benefitsResult] = await Promise.all([
-            getAllProducts(true),
-            getActiveBanners(),
-            getAllCategories(),
-            getSiteBenefits()
-        ]);
-
-        if (productsResult.success) setProducts(productsResult.products);
-        if (bannersResult.success) setBanners(bannersResult.banners);
-        if (benefitsResult.success) setBenefits(benefitsResult.benefits || []);
-        if (categoriesResult.success) {
-            const mappedCategories = categoriesResult.categories.map(cat => ({
-                ...cat,
-                image: cat.image_url || 'https://images.unsplash.com/photo-1513694203232-719a280e022f?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80',
-                count: productsResult.products ? productsResult.products.filter(p => p.category_id === cat.id || p.category === cat.name).length : 0
-            }));
-            setCategories(mappedCategories);
-        }
-        setLoading(false);
-    };
-
-    useEffect(() => {
-        fetchData();
-    }, []);
 
     // Helper for category navigation
     const handleCategoryClick = (catName) => {
