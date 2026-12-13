@@ -1,8 +1,8 @@
 // ==========================================
 // src/App.jsx - ASOSIY FAYL (React Router + URL)
 // ==========================================
-import React, { Suspense, lazy, useEffect } from 'react';
-import { Routes, Route, Outlet, useLocation } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef } from 'react';
+import { Routes, Route, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { AppProvider } from './contexts/AppContext';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { AuthProvider } from './contexts/AuthContext';
@@ -21,6 +21,7 @@ import ChangePasswordModal from './components/auth/ChangePasswordModal';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import RouteProgress, { useRoutePending } from './components/common/RouteProgress';
 import { initMotion } from './utils/motion';
+import { saveScroll, getSavedScroll, restoreScroll, trackPath } from './utils/scrollMemory';
 import { useLanguage } from './contexts/LanguageContext';
 
 /**
@@ -112,10 +113,55 @@ function MainLayout() {
   const location = useLocation();
   const { showPasswordRecovery, setShowPasswordRecovery } = useApp();
 
-  // Yangi sahifa tepadan ochiladi — darhol (html dagi smooth scroll bu yerda sekin «sirg'anish» beradi)
+  const navigationType = useNavigationType();
+  const lastY = useRef(0);
+  const prevKey = useRef(null);
+  const prevPath = useRef(null);
+
+  // Brauzer o'zi tiklamaydi — o'zimiz boshqaramiz
   useEffect(() => {
+    if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        lastY.current = window.scrollY;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    // Sahifa yangilanganda/yopilganda ham joriy o'rin saqlansin
+    const onHide = () => saveScroll(prevKey.current, window.scrollY);
+    window.addEventListener('pagehide', onHide);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pagehide', onHide);
+    };
+  }, []);
+
+  // Har bir tarix yozuvi (location.key) uchun o'rin eslab qolinadi:
+  // yangi sahifaga o'tilganda — tepadan ochiladi, «orqaga/oldinga» bosilganda — avvalgi joyiga qaytadi.
+  // useLayoutEffect: yangi sahifa chizilishidan oldin, eski o'rin hali buzilmagan payt.
+  useLayoutEffect(() => {
+    // Tabdagi birinchi yozuvning kaliti doim 'default' — manzil bilan ajratamiz
+    const key = location.key === 'default' ? `default:${location.pathname}` : location.key;
+    if (prevKey.current && prevKey.current !== key) saveScroll(prevKey.current, lastY.current);
+    const samePage = prevPath.current === location.pathname;
+    prevKey.current = key;
+    prevPath.current = location.pathname;
+    trackPath(location.pathname);
+
+    const saved = navigationType === 'POP' ? getSavedScroll(key) : null;
+    if (saved != null && saved > 0) {
+      lastY.current = saved;
+      return restoreScroll(saved);
+    }
+    // Faqat ?query o'zgarsa (o'sha sahifa) — joyida qoladi
+    if (samePage) return undefined;
+    lastY.current = 0;
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [location.pathname]);
+    return undefined;
+  }, [location.key, location.pathname, navigationType]);
 
   useEffect(() => {
     initMotion();

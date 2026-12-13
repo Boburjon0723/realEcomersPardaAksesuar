@@ -9,6 +9,7 @@ import ProductGallery from '../components/product/ProductGallery';
 import ThreeSixtyViewer from '../components/product/ThreeSixtyViewer';
 import { getAllColors } from '../services/supabase/products';
 import { useProductLive } from '../hooks/useLiveStore';
+import { getPreviousPath } from '../utils/scrollMemory';
 import { supabase } from '../supabaseClient';
 import { getShareableUrl } from '../utils/siteUrl';
 import { formatProductPriceDisplay, getPriceTiers, tierUnitPrice } from '../utils/price';
@@ -41,7 +42,7 @@ const applyColorTo3DModel = (modelViewer, selectedColor, colorMap) => {
 
 const ProductPage = () => {
     const { productId } = useParams();
-    const { selectedProduct, setSelectedProduct, currentUser, addToCart, setCurrentPage, setSelectedCategory, addToRecentlyViewed, toggleFavorite, isFavorite, settings } = useApp();
+    const { navigate, selectedProduct, setSelectedProduct, currentUser, addToCart, setCurrentPage, setSelectedCategory, addToRecentlyViewed, toggleFavorite, isFavorite, settings } = useApp();
     useModelViewer(Boolean(selectedProduct?.model_3d_url));
     // Mahsulot brauzerda saqlanadi va CRM'da narx/ombor o'zgarsa sahifa realtime yangilanadi.
     // Kartochkadan kelganda (selectedProduct) darhol ko'rsatiladi, yangisi orqada keladi.
@@ -51,6 +52,11 @@ const ProductPage = () => {
         if (liveProduct && String(liveProduct.id) === String(productId)) setSelectedProduct(liveProduct);
     }, [liveProduct, productId, setSelectedProduct]);
     const hasCurrent = String(selectedProduct?.id) === String(productId);
+    // Do'kondan kelingan bo'lsa — tarixda orqaga: ro'yxat avvalgi joyidan ochiladi
+    const goBackToShop = () => {
+        if (getPreviousPath() === '/shop' && window.history.state?.idx > 0) navigate(-1);
+        else setCurrentPage('shop');
+    };
     // null — mahsulot o'chirilgan/topilmadi; error — tarmoq xatosi va saqlangan nusxa yo'q
     const loadError = !productId || liveProduct === null || (!hasCurrent && productLive.error);
     const loadingProduct = !loadError && !hasCurrent;
@@ -304,7 +310,7 @@ const ProductPage = () => {
             )}
             {/* Back Button */}
             <button
-                onClick={() => setCurrentPage('shop')}
+                onClick={goBackToShop}
                 className="flex items-center text-gray-500 hover:text-primary mb-6 transition-colors"
             >
                 <ArrowLeft className="w-4 h-4 mr-2" />

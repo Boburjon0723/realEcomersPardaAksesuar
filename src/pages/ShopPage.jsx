@@ -36,18 +36,20 @@ const ShopPage = () => {
 
     // Kategoriya almashganda: ro'yxat boshiga silliq qaytish + tanlangan chipni ko'rinadigan joyga surish
     const selectedKey = selectedCategory?.category || '__all__';
-    const firstRenderRef = useRef(true);
+    // Faqat kategoriya haqiqatan almashganda (sarlavha balandligi o'lchanganda emas —
+    // aks holda mahsulotdan «orqaga» qaytilganda tiklangan o'rin buziladi)
+    const prevSelectedKeyRef = useRef(selectedKey);
+    const headerHRef = useRef(headerH);
+    headerHRef.current = headerH;
     useEffect(() => {
-        if (firstRenderRef.current) {
-            firstRenderRef.current = false;
-            return;
-        }
+        if (prevSelectedKeyRef.current === selectedKey) return;
+        prevSelectedKeyRef.current = selectedKey;
         const top = gridTopRef.current;
         if (top) {
-            const y = top.getBoundingClientRect().top + window.scrollY - headerH - 64;
+            const y = top.getBoundingClientRect().top + window.scrollY - headerHRef.current - 64;
             if (window.scrollY > y) window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
         }
-    }, [selectedKey, headerH]);
+    }, [selectedKey]);
     useEffect(() => {
         const box = chipsRef.current;
         const chip = box?.querySelector('[data-active="true"]');
