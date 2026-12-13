@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { ShoppingCart, Minus, Plus, Trash2, ArrowRight, ArrowLeft, X, Shield } from 'lucide-react';
+import { ShoppingCart, ArrowRight, ArrowLeft, X, Shield } from 'lucide-react';
 import { useApp } from '../hooks/useApp';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -7,13 +7,22 @@ import PageMeta from '../components/common/PageMeta';
 import { createOrder } from '../services/supabase/orders';
 import { FLASH_ORDER_OK_KEY } from '../constants/storageKeys';
 import { formatKg, formatWeightSpoken, hasKnownMasterPack, linePacking, poolExactBoxes, sharedMasterBoxKg, unitKg } from '../utils/price';
-import { getOptimizedImageUrl, imgFallbackTo } from '../utils/image';
-import { useModelViewer } from '../utils/modelViewer';
+import CartProductCard from '../components/cart/CartProductCard';
+
+/** Savat qatorlarini mahsulot bo'yicha guruhlash (tartib saqlanadi) */
+function groupByProduct(items) {
+    const map = new Map();
+    items.forEach((it) => {
+        const k = String(it.id ?? it.cartItemId);
+        if (!map.has(k)) map.set(k, []);
+        map.get(k).push(it);
+    });
+    return [...map.values()];
+}
 
 const CartPage = () => {
-    const { cart, removeFromCart, updateQuantity, cartUnitPrice, getTotalPrice, setCurrentPage, settings, currentUser, clearCart } = useApp();
-    useModelViewer((cart || []).some((i) => i?.model_3d_url));
-    const { language, t, translateColor } = useLanguage();
+    const { cart, addToCart, removeFromCart, updateQuantity, cartUnitPrice, getTotalPrice, setCurrentPage, settings, currentUser, clearCart } = useApp();
+    const { language, t, translateColor, swatchColor } = useLanguage();
     const { isAdmin } = useAuth();
 
     const [adminModalOpen, setAdminModalOpen] = useState(false);
@@ -240,18 +249,18 @@ const CartPage = () => {
     return (
         <>
             <PageMeta title={t('cart')} description={t('metaDescCart')} siteName={settings?.site_name} />
-            <div className="container mx-auto px-4 md:px-6 py-8">
-            <h1 className="text-3xl md:text-4xl font-display font-bold mb-8 text-gray-900">{t('cart') || 'Your Cart'}</h1>
+            <div className="container mx-auto px-4 md:px-6 py-6 md:py-8 max-w-6xl">
+            <h1 className="text-2xl md:text-3xl font-display font-bold mb-5 md:mb-6 text-gray-900">{t('cart') || 'Your Cart'}</h1>
 
-            <div className="grid lg:grid-cols-3 gap-12">
+            <div className="grid lg:grid-cols-3 gap-6 lg:gap-8">
                 {/* Cart Items */}
-                <div className="lg:col-span-2 space-y-8">
+                <div className="lg:col-span-2 space-y-5">
                     {[
                         plainItems.length ? { key: 'plain', title: '', hint: '', items: plainItems } : null,
                         exactItems.length ? { key: 'exact', title: t('cartExact'), hint: t('cartExactHint'), items: exactItems } : null,
                         uncertainItems.length ? { key: 'uncertain', title: t('cartUncertain'), hint: t('cartUncertainHint'), items: uncertainItems } : null,
                     ].filter(Boolean).map((group) => (
-                    <section key={group.key} className="space-y-4">
+                    <section key={group.key} className="space-y-3">
                         {group.title ? (
                         <div>
                             <h2 className="text-lg font-bold text-gray-900">{group.title}</h2>
@@ -263,180 +272,25 @@ const CartPage = () => {
                             ) : null}
                         </div>
                         ) : null}
-                    {group.items.map(item => {
-                        const catalogUnit = cartUnitPrice(item);
-                        const displayUnit = isAdmin
-                            ? parseAdminUnitPrice(adminLinePrices[item.cartItemId], item)
-                            : catalogUnit;
-                        const discount =
-                            !isAdmin && item.price > 0
-                                ? Math.round((1 - catalogUnit / item.price) * 100)
-                                : 0;
-
-                        return (
-                            <div key={item.cartItemId} className="group bg-white rounded-xl p-4 md:p-6 flex gap-6 border border-gray-100 hover:border-gray-200 transition-colors shadow-sm">
-                                <div className="w-24 h-24 md:w-32 md:h-32 flex-shrink-0 bg-gray-50 rounded-lg overflow-hidden relative">
-                                    {(item.images && item.images.length > 0) ? (
-                                        <img
-                                            src={getOptimizedImageUrl(item.images[0], 300)}
-                                            onError={imgFallbackTo(item.images[0])}
-                                            loading="lazy"
-                                            decoding="async"
-                                            alt={item[`name_${language}`] || item.name || ''}
-                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                        />
-                                    ) : item.model_3d_url ? (
-                                        <model-viewer
-                                            src={item.model_3d_url}
-                                            alt={item[`name_${language}`] || item.name || ''}
-                                            auto-rotate
-                                            rotation-per-second="60deg"
-                                            interaction-prompt="none"
-                                            style={{ width: '100%', height: '100%', backgroundColor: '#f9fafb' }}
-                                        ></model-viewer>
-                                    ) : (
-                                        <div className="w-full h-full flex items-center justify-center text-[10px] text-gray-400 font-bold uppercase text-center p-2">
-                                            Tasvir mavjud emas
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="flex-1 flex flex-col justify-between">
-                                    <div className="space-y-1">
-                                        <div className="flex justify-between items-start">
-                                            <h3 className="font-bold text-lg text-gray-900 line-clamp-2">
-                                                {item[`name_${language}`] || item.name || ''}
-                                                {hasWeightFields(item) ? (
-                                                    <span
-                                                        className={`ml-2 align-middle inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold ring-1 ${
-                                                            hasKnownMasterPack(item)
-                                                                ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                                                                : 'bg-amber-50 text-amber-800 ring-amber-200'
-                                                        }`}
-                                                    >
-                                                        {hasKnownMasterPack(item) ? t('cartExact') : t('cartUncertain')}
-                                                    </span>
-                                                ) : null}
-                                            </h3>
-                                            <button
-                                                onClick={() => removeFromCart(item.cartItemId)}
-                                                className="text-gray-400 hover:text-red-500 p-1 transition-colors"
-                                            >
-                                                <Trash2 className="w-5 h-5" />
-                                            </button>
-                                        </div>
-                                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                                            <span className="text-gray-500">{item.categories?.[`name_${language}`] || item.categories?.name || ''}</span>
-                                            {item.size && (
-                                                <span className="text-primary font-medium">{t('sku') || 'Kod'}: {item.size}</span>
-                                            )}
-                                            {(item.selectedColor || item.color) && (
-                                                <span className="text-gray-600 font-medium">
-                                                    {t('color') || 'Rang'}: <span className="text-secondary uppercase">{translateColor(item.selectedColor || item.color)}</span>
-                                                </span>
-                                            )}
-                                        </div>
-                                        {(() => {
-                                            const pack = linePacking(item, item.quantity);
-                                            if (!pack.any) return null;
-                                            return (
-                                                <p className="text-xs text-gray-500 font-medium tabular-nums">
-                                                    {t('cartNetto')}: {formatKg(pack.netto)} kg
-                                                    <span className="mx-1.5 text-gray-300">·</span>
-                                                    {t('cartBrutto')}: {formatKg(pack.smallBrutto)} kg
-                                                    {pack.knownPack ? null : (
-                                                        <>
-                                                            <span className="mx-1.5 text-gray-300">·</span>
-                                                            {t('cartUncertain')}
-                                                        </>
-                                                    )}
-                                                </p>
-                                            );
-                                        })()}
-                                    </div>
-
-                                    {item.is_kg && (
-                                        <p className="text-[11px] text-blue-700 font-semibold w-full -mt-2 mb-0">
-                                            {language === 'ru' ? 'Наряд за 1 kg' : language === 'en' ? 'Price per 1 kg' : 'Narx 1 kg uchun'}
-                                        </p>
-                                    )}
-                                    <div className="flex flex-wrap items-end justify-between gap-4">
-                                        <div className="flex items-center border border-gray-200 rounded-lg bg-gray-50 overflow-hidden">
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    const step = item.is_kg ? 0.5 : 1;
-                                                    const min = item.is_kg ? 0.001 : 1;
-                                                    const next = item.quantity - step;
-                                                    updateQuantity(item.cartItemId, Math.max(min, next));
-                                                }}
-                                                className="p-2 hover:bg-white text-gray-600 rounded-l-lg transition-colors border-r border-gray-200"
-                                            >
-                                                <Minus className="w-4 h-4" />
-                                            </button>
-                                            <input
-                                                type="number"
-                                                min={item.is_kg ? 0.001 : 1}
-                                                step={item.is_kg ? 0.001 : 1}
-                                                value={item.quantity}
-                                                onChange={(e) => {
-                                                    const val = Number(String(e.target.value).replace(',', '.'));
-                                                    if (Number.isFinite(val)) {
-                                                        updateQuantity(item.cartItemId, val);
-                                                    }
-                                                }}
-                                                className={`${item.is_kg ? 'w-20' : 'w-12'} text-center font-bold text-gray-900 bg-transparent outline-none`}
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    const step = item.is_kg ? 0.5 : 1;
-                                                    updateQuantity(item.cartItemId, item.quantity + step);
-                                                }}
-                                                className="p-2 hover:bg-white text-gray-600 rounded-r-lg transition-colors border-l border-gray-200"
-                                            >
-                                                <Plus className="w-4 h-4" />
-                                            </button>
-                                        </div>
-
-                                        <div className="text-right">
-                                            <div className="flex items-center gap-2 justify-end">
-                                                {isAdmin ? (
-                                                    <div className="flex items-center gap-1">
-                                                        <span className="text-lg font-bold text-primary">$</span>
-                                                        <input
-                                                            type="number"
-                                                            min="0"
-                                                            step="0.01"
-                                                            inputMode="decimal"
-                                                            value={adminLinePrices[item.cartItemId] ?? ''}
-                                                            onChange={(e) =>
-                                                                setAdminLinePrices((prev) => ({
-                                                                    ...prev,
-                                                                    [item.cartItemId]: e.target.value,
-                                                                }))
-                                                            }
-                                                            className="w-20 sm:w-24 text-right text-xl font-bold text-primary border border-amber-200 rounded-lg px-2 py-1 bg-amber-50/50 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                                                            aria-label={t('total')}
-                                                        />
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-xl font-bold text-primary">
-                                                        ${displayUnit.toLocaleString()}
-                                                    </span>
-                                                )}
-                                            </div>
-                                            {discount > 0 && (
-                                                <div className="text-sm text-green-600 font-medium">
-                                                    Saved {discount}%
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        );
-                    })}
+                    {/* Bitta mahsulotning ranglari bitta ixcham kartada */}
+                    {groupByProduct(group.items).map((items) => (
+                        <CartProductCard
+                            key={items[0].id ?? items[0].cartItemId}
+                            items={items}
+                            language={language}
+                            t={t}
+                            translateColor={translateColor}
+                            swatchColor={swatchColor}
+                            cartUnitPrice={cartUnitPrice}
+                            updateQuantity={updateQuantity}
+                            removeFromCart={removeFromCart}
+                            addToCart={addToCart}
+                            isAdmin={isAdmin}
+                            adminLinePrices={adminLinePrices}
+                            setAdminLinePrices={setAdminLinePrices}
+                            parseAdminUnitPrice={parseAdminUnitPrice}
+                        />
+                    ))}
                     {group.key === 'uncertain' ? (
                         <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 space-y-2">
                             <div className="flex flex-wrap items-end gap-3">
@@ -498,8 +352,8 @@ const CartPage = () => {
 
                 {/* Summary */}
                 <div className="lg:col-span-1">
-                    <div className="bg-white rounded-xl shadow-lg p-6 md:p-8 sticky top-24 border border-gray-100">
-                        <h3 className="font-display font-bold text-xl mb-6 text-gray-900 border-b border-gray-100 pb-4">{t('orderSummary') || 'Order Summary'}</h3>
+                    <div className="bg-white rounded-xl shadow-lg p-5 md:p-6 sticky top-24 border border-gray-100">
+                        <h3 className="font-display font-bold text-lg mb-4 text-gray-900 border-b border-gray-100 pb-3">{t('orderSummary') || 'Order Summary'}</h3>
 
                         <div className="space-y-4 mb-6 pt-2">
                             <div className="flex justify-between text-gray-600">
