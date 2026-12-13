@@ -92,8 +92,9 @@ const ProductPage = () => {
         if (productId) setLastViewedProduct(productId);
     }, [productId]);
 
-    const showNotification = (message, type = 'success') => {
-        setNotification({ show: true, message, type });
+    // title — sarlavha (masalan, «Savatga qo'shildi»); berilmasa umumiy «Bajarildi» / «Xatolik»
+    const showNotification = (message, type = 'success', title = null) => {
+        setNotification({ show: true, message, type, title });
         setTimeout(() => setNotification({ show: false, message: '', type: 'success' }), 5000);
     };
 
@@ -302,7 +303,7 @@ const ProductPage = () => {
                         {notification.type === 'success' ? <CheckCircle className="w-6 h-6" /> : <X className="w-6 h-6" />}
                     </div>
                     <div>
-                        <p className="font-bold text-sm">{notification.type === 'success' ? t('orderSuccess') || 'Muvaffaqiyatli!' : t('error') || 'Xatolik'}</p>
+                        <p className="font-bold text-sm">{notification.title || (notification.type === 'success' ? t('notifyDone') || 'Bajarildi!' : t('error') || 'Xatolik')}</p>
                         <p className="text-xs opacity-80">{notification.message}</p>
                     </div>
                     <button
@@ -540,7 +541,7 @@ const ProductPage = () => {
                                                 }
                                             });
                                             if (addedCount > 0) {
-                                                showNotification(`${addedCount} ${t('itemsAddedToCart')}`);
+                                                showNotification(`${addedCount} ${t('itemsAddedToCart')}`, 'success', t('addedToCartTitle'));
                                                 // Qayta bosilganda ikki marta qo'shilmasin
                                                 setBulkQuantities(Object.fromEntries(selectedProduct.colors.map((c) => [c, 0])));
                                             } else {
@@ -622,7 +623,7 @@ const ProductPage = () => {
                                         type="button"
                                         onClick={() => {
                                             addToCart(selectedProduct, quantity === '' ? 1 : parseInt(quantity), selectedColor);
-                                            showNotification(t('itemAdded') || 'Mahsulot savatga qo\'shildi!');
+                                            showNotification(t('itemAdded') || 'Mahsulot savatga qo\'shildi!', 'success', t('addedToCartTitle'));
                                         }}
                                         className="flex-1 min-h-[48px] bg-primary hover:bg-primary-dark text-white rounded-xl font-bold transition-all shadow-lg hover:shadow-primary/30 flex items-center justify-center gap-2 px-4"
                                     >
