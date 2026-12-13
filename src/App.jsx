@@ -21,7 +21,7 @@ import ChangePasswordModal from './components/auth/ChangePasswordModal';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import RouteProgress, { useRoutePending } from './components/common/RouteProgress';
 import { initMotion } from './utils/motion';
-import { saveScroll, getSavedScroll, restoreScroll, trackPath } from './utils/scrollMemory';
+import { saveScroll, getSavedScroll, restoreScroll, trackPath, highlightLastProduct, setLastViewedProduct } from './utils/scrollMemory';
 import { useLanguage } from './contexts/LanguageContext';
 
 /**
@@ -150,6 +150,10 @@ function MainLayout() {
     prevKey.current = key;
     prevPath.current = location.pathname;
     trackPath(location.pathname);
+
+    // Mahsulotdan orqaga qaytilganda — o'sha kartochka oltin halqa bilan ko'rsatiladi
+    if (navigationType === 'POP') highlightLastProduct();
+    else setLastViewedProduct(null);
 
     const saved = navigationType === 'POP' ? getSavedScroll(key) : null;
     if (saved != null && saved > 0) {

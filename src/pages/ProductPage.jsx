@@ -9,7 +9,7 @@ import ProductGallery from '../components/product/ProductGallery';
 import ThreeSixtyViewer from '../components/product/ThreeSixtyViewer';
 import { getAllColors } from '../services/supabase/products';
 import { useProductLive } from '../hooks/useLiveStore';
-import { getPreviousPath } from '../utils/scrollMemory';
+import { getPreviousPath, setLastViewedProduct } from '../utils/scrollMemory';
 import { supabase } from '../supabaseClient';
 import { getShareableUrl } from '../utils/siteUrl';
 import { formatProductPriceDisplay, getPriceTiers, tierUnitPrice } from '../utils/price';
@@ -87,6 +87,11 @@ const ProductPage = () => {
     React.useEffect(() => {
         if (selectedProduct?.id) addToRecentlyViewed(selectedProduct.id);
     }, [selectedProduct?.id, addToRecentlyViewed]);
+
+    // Ro'yxatga orqaga qaytilganda shu mahsulot kartochkasi ajratib ko'rsatiladi
+    useEffect(() => {
+        if (productId) setLastViewedProduct(productId);
+    }, [productId]);
 
     const showNotification = (message, type = 'success') => {
         setNotification({ show: true, message, type });

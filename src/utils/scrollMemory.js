@@ -16,6 +16,44 @@ try {
 let previousPath = null;
 let currentPath = null;
 
+// Oxirgi ochilgan mahsulot — orqaga qaytilganda ro'yxatda oltin halqa bilan ko'rsatiladi
+let lastProductId = null;
+export const setLastViewedProduct = (id) => {
+    lastProductId = id == null ? null : String(id);
+};
+
+/**
+ * Orqaga qaytilganda oxirgi ko'rilgan mahsulot kartochkasini qisqa vaqt yoritadi.
+ * Kartochka hali chizilmagan bo'lishi mumkin — ~2.5 s davomida qidiriladi.
+ */
+export function highlightLastProduct() {
+    const id = lastProductId;
+    lastProductId = null;
+    if (!id) return;
+    const started = performance.now();
+    const find = () => {
+        const sel = `[data-product-id="${window.CSS && CSS.escape ? CSS.escape(id) : id}"]`;
+        const card = [...document.querySelectorAll(sel)].find((el) => {
+            const r = el.getBoundingClientRect();
+            return r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+        });
+        if (card) {
+            card.classList.remove('card-return-highlight');
+            void card.offsetWidth; // animatsiyani qaytadan boshlash
+            card.classList.add('card-return-highlight');
+            const done = () => card.classList.remove('card-return-highlight');
+            card.addEventListener('animationend', (e) => {
+                if (e.animationName === 'cardReturnRing') done();
+            });
+            setTimeout(done, 3500);
+            return;
+        }
+        if (performance.now() - started < 2500) requestAnimationFrame(find);
+    };
+    // O'rin tiklanib, kartochkalar joyiga tushgach
+    setTimeout(() => requestAnimationFrame(find), 150);
+}
+
 /** Oldingi sahifa manzili (masalan, mahsulotdan «Do'konga qaytish» uchun) */
 export const getPreviousPath = () => previousPath;
 
