@@ -18,11 +18,11 @@ export default function PriceTiersTable({ product, quantity, t }) {
     });
 
     return (
-        <div className="mb-6 rounded-2xl border border-blue-100 bg-blue-50/70 p-4 sm:p-5">
-            <p className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-700">
+        <div className="mb-4 rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-2.5 text-sm">
+            <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-gray-700">
                 {t('wholesalePrices') || 'Optom narxlar'}
             </p>
-            <ul className="space-y-1">
+            <ul className="space-y-0.5">
                 {tiers.map((tier, i) => {
                     const range =
                         tier.max === Infinity
@@ -32,7 +32,7 @@ export default function PriceTiersTable({ product, quantity, t }) {
                     return (
                         <li
                             key={tier.min}
-                            className={`flex items-center justify-between rounded-lg px-3 py-1.5 transition-colors ${
+                            className={`flex items-center justify-between rounded-lg px-2.5 py-1 transition-colors ${
                                 active ? 'bg-white shadow-sm ring-1 ring-blue-200' : ''
                             }`}
                         >

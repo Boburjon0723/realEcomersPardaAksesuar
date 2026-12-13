@@ -69,7 +69,6 @@ const ProductPage = () => {
     const [notification, setNotification] = useState({ show: false, message: '', type: 'success' });
     const [selectedColor, setSelectedColor] = useState(null);
     const [bulkQuantities, setBulkQuantities] = useState({});
-    const [showBulkOrder, setShowBulkOrder] = useState(false);
     const [viewMode, setViewMode] = useState(selectedProduct?.model_3d_url ? '3d' : 'image');
     const colorsKey = (selectedProduct?.colors || []).join('|');
     const [, setShareCopied] = useState(false);
@@ -174,7 +173,6 @@ const ProductPage = () => {
                 selectedProduct.colors.forEach(c => initialBulk[c] = 0);
             }
             setBulkQuantities(initialBulk);
-            setShowBulkOrder(false);
             if (selectedProduct.model_3d_url) setViewMode('3d');
             else setViewMode('image');
         }
@@ -258,7 +256,9 @@ const ProductPage = () => {
     const wholesaleMode = isWholesaleSite();
     const hasTiers = getPriceTiers(selectedProduct).length > 1;
     // Bosqich: yagona tanlovda — miqdor; bir nechta rangda — jami miqdor
-    const tierQty = showBulkOrder
+    // Optom saytda rangi bir nechta bo'lsa — har rangga miqdor darhol ko'rsatiladi
+    const bulkMode = wholesaleMode && selectedProduct.colors?.length > 1;
+    const tierQty = bulkMode
         ? Object.values(bulkQuantities).reduce((s, v) => s + (Number(v) || 0), 0)
         : Number(quantity) || 0;
     const finalPrice = wholesaleMode && !hasTiers
@@ -316,14 +316,14 @@ const ProductPage = () => {
             {/* Back Button */}
             <button
                 onClick={goBackToShop}
-                className="flex items-center text-gray-500 hover:text-primary mb-6 transition-colors"
+                className="flex items-center text-sm text-gray-500 hover:text-primary mb-3 transition-colors"
             >
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 {t('backToShop') || 'Back to Shop'}
             </button>
 
-            <div className="bg-white rounded-2xl p-4 sm:p-6 lg:p-8 xl:p-10 shadow-sm border border-gray-100 overflow-hidden">
-                <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-8 lg:gap-10 xl:gap-14 mb-12 md:mb-16 items-start">
+            <div className="bg-white rounded-2xl p-4 sm:p-5 lg:p-6 xl:p-8 shadow-sm border border-gray-100 overflow-hidden">
+                <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-6 lg:gap-8 xl:gap-10 mb-8 md:mb-10 items-start">
                     {/* Gallery or 3D Viewer */}
                     <div className="relative group min-w-0 w-full max-w-lg mx-auto lg:max-w-none lg:mx-0">
                         {viewMode === '3d' && selectedProduct.model_3d_url ? (
@@ -393,236 +393,208 @@ const ProductPage = () => {
                         )}
                     </div>
 
-                    {/* Product Info */}
+                    {/* Product Info — ixcham */}
                     <div className="min-w-0 w-full flex flex-col">
-                        {/* Breadcrumb */}
-                        <div className="flex items-center text-sm text-gray-500 mb-4 font-medium uppercase tracking-wider">
-                            <span>{selectedProduct.categories?.[`name_${language}`] || selectedProduct.categories?.name || ''}</span>
+                        <div className="text-xs text-gray-500 mb-1 font-semibold uppercase tracking-wider">
+                            {selectedProduct.categories?.[`name_${language}`] || selectedProduct.categories?.name || ''}
                         </div>
 
-                        <h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold mb-4 text-gray-900 leading-tight break-words">
+                        <h1 className="text-2xl sm:text-3xl font-display font-bold mb-2 text-gray-900 leading-tight break-words">
                             {selectedProduct[`name_${language}`] || selectedProduct.name || ''}
                         </h1>
 
-                        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center mb-6">
-                            <div className="flex items-center flex-wrap gap-2 min-w-0">
-                                <div className="flex items-center shrink-0">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-4 text-sm">
+                            <div className="flex items-center gap-1.5">
+                                <div className="flex items-center">
                                     {[...Array(5)].map((_, i) => (
                                         <Star
                                             key={i}
-                                            className={`w-4 h-4 ${i < Math.floor(averageRating)
-                                                ? 'fill-yellow-400 text-yellow-400'
-                                                : 'text-gray-300'
-                                                }`}
+                                            className={`w-3.5 h-3.5 ${i < Math.floor(averageRating) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`}
                                         />
                                     ))}
                                 </div>
-                                <span className="text-sm text-gray-500 font-medium">
-                                    {averageRating} ({reviewsCount} {t('reviews')})
-                                </span>
+                                <span className="text-gray-500">{averageRating} ({reviewsCount})</span>
                             </div>
-
+                            {selectedProduct.size && String(selectedProduct.size).trim() !== String(selectedProduct.name || '').trim() && (
+                                <span className="text-xs font-bold uppercase tracking-wide text-secondary">
+                                    <span className="opacity-60">{t('sku') || 'Kod'}: </span>{selectedProduct.size}
+                                </span>
+                            )}
                             <button
                                 onClick={handleShare}
-                                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-primary transition-colors text-sm font-medium w-full sm:w-auto"
+                                className="inline-flex items-center gap-1.5 text-gray-500 hover:text-primary transition-colors"
                                 title={t('share') || 'Ulashish'}
                             >
                                 <Share2 className="w-4 h-4 shrink-0" />
                                 {t('share') || 'Ulashish'}
                             </button>
-
-                            {selectedProduct.size && (
-                                <div className="text-xs font-bold uppercase tracking-wide text-secondary break-all">
-                                    <span className="opacity-60">{t('sku') || 'Kod'}: </span>
-                                    <span>{selectedProduct.size}</span>
-                                </div>
-                            )}
                         </div>
 
-                        {/* Color Selection */}
-                        {(selectedProduct.colors?.length > 0 || selectedProduct.color) && (
-                            <div className="mb-6">
-                                <label className="block text-sm font-bold text-gray-700 mb-3 uppercase tracking-wider">
-                                    {t('color') || 'Rang'}: <span className="text-secondary ml-1">{translateColor(selectedColor || selectedProduct.color)}</span>
-                                </label>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                    {selectedProduct.colors?.length > 0 ? (
-                                        selectedProduct.colors.map((color, idx) => (
-                                            <button
-                                                key={idx}
-                                                type="button"
-                                                onClick={() => setSelectedColor(color)}
-                                                className={`flex items-center gap-2 min-h-[44px] px-3 py-2.5 rounded-xl border-2 transition-all text-left text-xs font-semibold leading-snug ${selectedColor === color
-                                                    ? 'border-primary bg-primary/5 text-primary shadow-sm'
-                                                    : 'border-gray-200 bg-white text-gray-600 hover:border-primary/40'
-                                                    }`}
-                                            >
-                                                <span
-                                                    className="w-4 h-4 rounded-full shrink-0 border border-gray-200"
-                                                    style={{ background: swatchColor(color) }}
-                                                    aria-hidden
-                                                />
-                                                <span className="line-clamp-2 break-words">{translateColor(color)}</span>
-                                            </button>
-                                        ))
-                                    ) : (
-                                        <div className="col-span-full flex items-center gap-2 min-h-[44px] px-3 py-2.5 rounded-xl border-2 border-primary bg-primary/5 text-primary font-semibold text-xs">
-                                            <span
-                                                className="w-4 h-4 rounded-full shrink-0 border border-primary/20"
-                                                style={{ background: swatchColor(selectedProduct.color) }}
-                                                aria-hidden
-                                            />
-                                            {translateColor(selectedProduct.color)}
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Price */}
-                        <div className="mb-6 md:mb-8 p-4 sm:p-6 bg-gray-50 rounded-xl border border-gray-100">
-                            <div className="flex flex-wrap items-end gap-2 sm:gap-3 mb-2">
-                                <div className="text-3xl sm:text-4xl font-bold text-gray-900">
-                                    {formatProductPriceDisplay(priceWithDiscount, selectedProduct)}
-                                </div>
-                                {(discount > 0 || tierSaving) && (
-                                    <div className="text-xl text-gray-400 line-through mb-1">
-                                        {formatProductPriceDisplay(selectedProduct.price, selectedProduct)}
-                                    </div>
-                                )}
-                            </div>
+                        {/* Narx */}
+                        <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl bg-gray-50 border border-gray-100 px-4 py-3">
+                            <span className="text-2xl sm:text-3xl font-bold text-gray-900 tabular-nums">
+                                {formatProductPriceDisplay(priceWithDiscount, selectedProduct)}
+                            </span>
+                            {(discount > 0 || tierSaving) && (
+                                <span className="text-base text-gray-400 line-through tabular-nums">
+                                    {formatProductPriceDisplay(selectedProduct.price, selectedProduct)}
+                                </span>
+                            )}
                             {discount > 0 && (
-                                <p className="text-red-500 font-medium text-sm">
-                                    Save {discount}% {t('onBulkOrder') || ''}
-                                </p>
+                                <span className="text-sm font-semibold text-red-500">−{discount}%</span>
                             )}
                         </div>
-
 
                         <PriceTiersTable product={selectedProduct} quantity={Math.max(1, tierQty)} t={t} />
 
-                        {/* Bulk Order Toggle — faqat optom sayt */}
-                        {wholesaleMode && selectedProduct.colors?.length > 1 && (
-                            <button
-                                onClick={() => setShowBulkOrder(!showBulkOrder)}
-                                className="mb-8 flex items-center gap-2 text-primary font-bold hover:underline"
-                            >
-                                {showBulkOrder ? t('backToSingle') : `+ ${t('bulkOrder')}`}
-                            </button>
-                        )}
-
-                        {/* Actions */}
-                        <div className="flex flex-col gap-4 mb-8">
-                            {wholesaleMode && showBulkOrder && selectedProduct.colors?.length > 1 ? (
-                                <div className="space-y-4 bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-inner">
-                                    <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2 mb-4">{t('colorQuantity')}</h3>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                        {selectedProduct.colors.map((color, idx) => (
-                                            <div key={idx} className="flex items-center justify-between bg-white p-3 rounded-xl border border-gray-100 italic">
-                                                <span className="font-bold text-sm">{translateColor(color)}</span>
-                                                <div className="flex items-center border border-gray-200 rounded-lg h-10 overflow-hidden shadow-sm">
+                        {bulkMode ? (
+                            /* Bir nechta rang: har rangga miqdor — darhol ko'rinadi */
+                            <div className="mb-5">
+                                <div className="flex items-baseline justify-between mb-2">
+                                    <span className="text-sm font-bold text-gray-800">{t('colorQuantity')}</span>
+                                    <span className="text-xs text-gray-500">{selectedProduct.colors.length} {t('colorsCount') || 'rang'}</span>
+                                </div>
+                                <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white max-h-[22rem] overflow-y-auto">
+                                    {selectedProduct.colors.map((color) => {
+                                        const q = bulkQuantities[color];
+                                        const n = q === '' || q === undefined ? 0 : Number(q) || 0;
+                                        const setQ = (val) => setBulkQuantities((prev) => ({ ...prev, [color]: val }));
+                                        return (
+                                            <div
+                                                key={color}
+                                                className={`flex items-center gap-3 px-3 py-2 transition-colors ${n > 0 ? 'bg-primary/5' : ''}`}
+                                            >
+                                                <button
+                                                    type="button"
+                                                    data-no-ripple
+                                                    onClick={() => setSelectedColor(color)}
+                                                    className="flex items-center gap-2 min-w-0 flex-1 text-left"
+                                                    title={translateColor(color)}
+                                                >
+                                                    <span
+                                                        className={`w-5 h-5 rounded-full shrink-0 ring-1 ring-black/10 ${selectedColor === color ? 'ring-2 ring-primary ring-offset-1' : ''}`}
+                                                        style={{ background: swatchColor(color) }}
+                                                        aria-hidden
+                                                    />
+                                                    <span className={`text-sm truncate ${n > 0 ? 'font-semibold text-gray-900' : 'text-gray-700'}`}>
+                                                        {translateColor(color)}
+                                                    </span>
+                                                </button>
+                                                <div className="flex items-center h-8 rounded-lg border border-gray-200 bg-gray-50 overflow-hidden shrink-0">
                                                     <button
-                                                        onClick={() =>
-                                                            setBulkQuantities((prev) => {
-                                                                const cur =
-                                                                    prev[color] === '' || prev[color] === undefined
-                                                                        ? 0
-                                                                        : Number(prev[color]) || 0;
-                                                                return { ...prev, [color]: Math.max(0, cur - 1) };
-                                                            })
-                                                        }
-                                                        className="w-10 h-full flex items-center justify-center hover:bg-gray-50 text-gray-600 transition border-r border-gray-100"
+                                                        type="button"
+                                                        data-no-ripple
+                                                        onClick={() => setQ(Math.max(0, n - 1))}
+                                                        disabled={n <= 0}
+                                                        className="w-8 h-full flex items-center justify-center text-gray-600 hover:bg-white disabled:opacity-40"
+                                                        aria-label="-"
                                                     >
-                                                        <Minus className="w-3 h-3" />
+                                                        <Minus className="w-3.5 h-3.5" />
                                                     </button>
                                                     <input
                                                         type="text"
                                                         inputMode="numeric"
                                                         autoComplete="off"
                                                         aria-label={translateColor(color)}
-                                                        value={
-                                                            bulkQuantities[color] === ''
-                                                                ? ''
-                                                                : String(bulkQuantities[color] ?? 0)
-                                                        }
+                                                        value={q === '' ? '' : String(n)}
                                                         onChange={(e) => {
-                                                            const v = e.target.value;
-                                                            if (v === '') {
-                                                                setBulkQuantities((prev) => ({ ...prev, [color]: '' }));
-                                                                return;
-                                                            }
-                                                            const digits = v.replace(/\D/g, '');
-                                                            if (digits === '') {
-                                                                setBulkQuantities((prev) => ({ ...prev, [color]: '' }));
-                                                                return;
-                                                            }
-                                                            const n = parseInt(digits, 10);
-                                                            if (Number.isNaN(n)) return;
-                                                            setBulkQuantities((prev) => ({ ...prev, [color]: n }));
+                                                            const digits = e.target.value.replace(/\D/g, '');
+                                                            setQ(digits === '' ? '' : parseInt(digits, 10));
                                                         }}
-                                                        onFocus={(e) => {
-                                                            const q = bulkQuantities[color];
-                                                            if (q === '' || q === undefined || q === 0) {
-                                                                e.target.select();
-                                                            }
-                                                        }}
-                                                        onBlur={() => {
-                                                            setBulkQuantities((prev) => {
-                                                                const x = prev[color];
-                                                                if (x === '' || x === undefined) {
-                                                                    return { ...prev, [color]: 0 };
-                                                                }
-                                                                return prev;
-                                                            });
-                                                        }}
-                                                        className="min-w-[2.25rem] w-12 text-center font-bold text-sm outline-none bg-transparent"
+                                                        onFocus={(e) => e.target.select()}
+                                                        onBlur={() => { if (q === '' || q === undefined) setQ(0); }}
+                                                        className="w-12 h-full text-center text-sm font-bold outline-none bg-transparent tabular-nums"
                                                     />
                                                     <button
-                                                        onClick={() =>
-                                                            setBulkQuantities((prev) => {
-                                                                const cur =
-                                                                    prev[color] === '' || prev[color] === undefined
-                                                                        ? 0
-                                                                        : Number(prev[color]) || 0;
-                                                                return { ...prev, [color]: cur + 1 };
-                                                            })
-                                                        }
-                                                        className="w-10 h-full flex items-center justify-center hover:bg-gray-50 text-gray-600 transition border-l border-gray-100"
+                                                        type="button"
+                                                        data-no-ripple
+                                                        onClick={() => setQ(n + 1)}
+                                                        className="w-8 h-full flex items-center justify-center text-gray-600 hover:bg-white"
+                                                        aria-label="+"
                                                     >
-                                                        <Plus className="w-3 h-3" />
+                                                        <Plus className="w-3.5 h-3.5" />
                                                     </button>
                                                 </div>
                                             </div>
-                                        ))}
-                                    </div>
+                                        );
+                                    })}
+                                </div>
+                                <div className="mt-3 flex items-center justify-between text-sm tabular-nums">
+                                    <span className="text-gray-500">
+                                        {t('total') || 'Jami'}: <span className="font-semibold text-gray-900">{tierQty} {selectedProduct.is_kg ? 'kg' : (t('pcs') || 'dona')}</span>
+                                    </span>
+                                    <span className="font-bold text-primary text-base">
+                                        ${(priceWithDiscount * tierQty).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    </span>
+                                </div>
+                                <div className="mt-3 flex gap-3">
                                     <button
+                                        type="button"
                                         onClick={() => {
                                             let addedCount = 0;
                                             Object.entries(bulkQuantities).forEach(([color, qty]) => {
-                                                if (qty > 0) {
-                                                    addToCart(selectedProduct, parseInt(qty), color);
+                                                const n = Number(qty) || 0;
+                                                if (n > 0) {
+                                                    addToCart(selectedProduct, n, color);
                                                     addedCount++;
                                                 }
                                             });
                                             if (addedCount > 0) {
                                                 showNotification(`${addedCount} ${t('itemsAddedToCart')}`);
+                                                // Qayta bosilganda ikki marta qo'shilmasin
+                                                setBulkQuantities(Object.fromEntries(selectedProduct.colors.map((c) => [c, 0])));
                                             } else {
-                                                showNotification(t('selectAtLeastOneColor'), "error");
+                                                showNotification(t('selectAtLeastOneColor'), 'error');
                                             }
                                         }}
-                                        className="w-full bg-secondary hover:bg-secondary-dark text-white h-14 rounded-xl font-bold transition-all shadow-lg hover:shadow-secondary/30 mt-4 flex items-center justify-center gap-2"
+                                        disabled={tierQty <= 0}
+                                        className="flex-1 min-h-[48px] bg-primary hover:bg-primary-dark text-white rounded-xl font-bold transition-all shadow-lg hover:shadow-primary/30 disabled:bg-gray-300 disabled:shadow-none flex items-center justify-center gap-2 px-4"
                                     >
-                                        <ShoppingCart className="w-5 h-5" />
-                                        {t('addSelectedToCart')}
+                                        <ShoppingCart className="w-5 h-5 shrink-0" />
+                                        <span className="truncate">{t('addSelectedToCart') || t('addToCart')}</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => toggleFavorite(selectedProduct.id)}
+                                        className={`w-12 h-12 shrink-0 flex items-center justify-center border rounded-xl transition-colors ${favorite ? 'border-red-200 bg-red-50 text-red-500' : 'border-gray-200 hover:border-primary hover:text-primary'}`}
+                                        aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
+                                    >
+                                        <Heart className={`w-5 h-5 ${favorite ? 'fill-current' : ''}`} />
                                     </button>
                                 </div>
-                            ) : (
-                                <div className="flex flex-col gap-3 w-full">
-                                    <div className="flex items-center border border-gray-200 rounded-xl bg-white h-12 overflow-hidden shadow-sm w-full max-w-[10rem]">
+                            </div>
+                        ) : (
+                            <>
+                                {/* Bitta rang tanlash */}
+                                {(selectedProduct.colors?.length > 0 || selectedProduct.color) && (
+                                    <div className="mb-4">
+                                        <div className="text-sm font-bold text-gray-700 mb-2">
+                                            {t('color') || 'Rang'}: <span className="text-secondary font-semibold">{translateColor(selectedColor || selectedProduct.color)}</span>
+                                        </div>
+                                        <div className="flex flex-wrap gap-2">
+                                            {(selectedProduct.colors?.length > 0 ? selectedProduct.colors : [selectedProduct.color]).map((color, idx) => (
+                                                <button
+                                                    key={idx}
+                                                    type="button"
+                                                    onClick={() => setSelectedColor(color)}
+                                                    className={`inline-flex items-center gap-2 h-9 pl-2 pr-3 rounded-full border text-xs font-semibold transition-all ${(selectedColor || selectedProduct.color) === color
+                                                        ? 'border-primary bg-primary/5 text-primary'
+                                                        : 'border-gray-200 bg-white text-gray-600 hover:border-primary/40'
+                                                        }`}
+                                                >
+                                                    <span className="w-4 h-4 rounded-full shrink-0 ring-1 ring-black/10" style={{ background: swatchColor(color) }} aria-hidden />
+                                                    {translateColor(color)}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                                <div className="flex gap-3 w-full mb-5">
+                                    <div className="flex items-center border border-gray-200 rounded-xl bg-white h-12 overflow-hidden shrink-0">
                                         <button
                                             type="button"
-                                            onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                                            className="w-11 h-full flex items-center justify-center hover:bg-gray-50 text-gray-600 transition border-r border-gray-100"
+                                            onClick={() => setQuantity(Math.max(1, (parseInt(quantity) || 1) - 1))}
+                                            className="w-10 h-full flex items-center justify-center hover:bg-gray-50 text-gray-600"
                                         >
                                             <Minus className="w-4 h-4" />
                                         </button>
@@ -632,64 +604,52 @@ const ProductPage = () => {
                                             value={quantity}
                                             onChange={(e) => {
                                                 const val = parseInt(e.target.value);
-                                                if (!isNaN(val)) {
-                                                    setQuantity(val);
-                                                } else if (e.target.value === '') {
-                                                    setQuantity('');
-                                                }
+                                                if (!isNaN(val)) setQuantity(val);
+                                                else if (e.target.value === '') setQuantity('');
                                             }}
-                                            onBlur={() => {
-                                                if (quantity === '' || quantity < 1) {
-                                                    setQuantity(1);
-                                                }
-                                            }}
-                                            className="flex-1 min-w-0 text-center font-bold text-lg outline-none bg-transparent"
+                                            onBlur={() => { if (quantity === '' || quantity < 1) setQuantity(1); }}
+                                            className="w-14 text-center font-bold outline-none bg-transparent tabular-nums"
                                         />
                                         <button
                                             type="button"
                                             onClick={() => setQuantity(quantity === '' ? 1 : parseInt(quantity) + 1)}
-                                            className="w-11 h-full flex items-center justify-center hover:bg-gray-50 text-gray-600 transition border-l border-gray-100"
+                                            className="w-10 h-full flex items-center justify-center hover:bg-gray-50 text-gray-600"
                                         >
                                             <Plus className="w-4 h-4" />
                                         </button>
                                     </div>
-                                    <div className="flex gap-3 w-full">
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                addToCart(selectedProduct, quantity === '' ? 1 : parseInt(quantity), selectedColor);
-                                                showNotification(t('itemAdded') || 'Mahsulot savatga qo\'shildi!');
-                                            }}
-                                            className="flex-1 min-h-[48px] bg-primary hover:bg-primary-dark text-white rounded-xl font-bold transition-all shadow-lg hover:shadow-primary/30 disabled:bg-gray-300 disabled:cursor-not-allowed disabled:shadow-none flex items-center justify-center gap-2 px-4"
-                                        >
-                                            <ShoppingCart className="w-5 h-5 shrink-0" />
-                                            <span className="truncate">{t('addToCart')}</span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => toggleFavorite(selectedProduct.id)}
-                                            className={`w-12 h-12 shrink-0 flex items-center justify-center border rounded-xl transition-colors ${favorite ? 'border-red-200 bg-red-50 text-red-500' : 'border-gray-200 hover:border-primary hover:text-primary'}`}
-                                            aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
-                                        >
-                                            <Heart className={`w-5 h-5 ${favorite ? 'fill-current' : ''}`} />
-                                        </button>
-                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            addToCart(selectedProduct, quantity === '' ? 1 : parseInt(quantity), selectedColor);
+                                            showNotification(t('itemAdded') || 'Mahsulot savatga qo\'shildi!');
+                                        }}
+                                        className="flex-1 min-h-[48px] bg-primary hover:bg-primary-dark text-white rounded-xl font-bold transition-all shadow-lg hover:shadow-primary/30 flex items-center justify-center gap-2 px-4"
+                                    >
+                                        <ShoppingCart className="w-5 h-5 shrink-0" />
+                                        <span className="truncate">{t('addToCart')}</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => toggleFavorite(selectedProduct.id)}
+                                        className={`w-12 h-12 shrink-0 flex items-center justify-center border rounded-xl transition-colors ${favorite ? 'border-red-200 bg-red-50 text-red-500' : 'border-gray-200 hover:border-primary hover:text-primary'}`}
+                                        aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
+                                    >
+                                        <Heart className={`w-5 h-5 ${favorite ? 'fill-current' : ''}`} />
+                                    </button>
                                 </div>
-                            )}
-                        </div>
+                            </>
+                        )}
 
-                        {/* Features List */}
-                        <div className="space-y-4 border-t border-gray-100 pt-6">
-                            <div className="flex items-center gap-3 text-gray-700">
-                                <ShieldCheck className="w-5 h-5 text-secondary shrink-0" />
-                                <span>{t('warrantyDesc')}</span>
-                            </div>
+                        <div className="flex items-center gap-2 text-sm text-gray-600 border-t border-gray-100 pt-4">
+                            <ShieldCheck className="w-4 h-4 text-secondary shrink-0" />
+                            <span>{t('warrantyDesc')}</span>
                         </div>
                     </div>
                 </div>
 
                 {/* Tabs */}
-                <div className="border-t border-gray-100 pt-10">
+                <div className="border-t border-gray-100 pt-6 md:pt-8">
                     <div className="flex gap-3 sm:gap-8 mb-6 sm:mb-8 border-b border-gray-100 overflow-x-auto scrollbar-hide -mx-1 px-1">
                         {['description', 'features', 'reviews'].map(tab => (
                             <button
