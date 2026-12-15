@@ -17,6 +17,7 @@ import PriceTiersTable from '../components/product/PriceTiersTable';
 import { isWholesaleSite } from '../utils/siteMode';
 import { Box } from 'lucide-react';
 import { useModelViewer } from '../utils/modelViewer';
+import { flyToCart } from '../utils/flyToCart';
 
 /** Sharhda ko'rinadigan ism — bazaga yoziladi, auth.users ochiq view talab qilmaydi */
 function reviewerPublicName(user) {
@@ -531,7 +532,7 @@ const ProductPage = () => {
                                 <div className="mt-3 flex gap-3">
                                     <button
                                         type="button"
-                                        onClick={() => {
+                                        onClick={(e) => {
                                             let addedCount = 0;
                                             Object.entries(bulkQuantities).forEach(([color, qty]) => {
                                                 const n = Number(qty) || 0;
@@ -541,6 +542,7 @@ const ProductPage = () => {
                                                 }
                                             });
                                             if (addedCount > 0) {
+                                                flyToCart(e.currentTarget);
                                                 showNotification(`${addedCount} ${t('itemsAddedToCart')}`, 'success', t('addedToCartTitle'));
                                                 // Qayta bosilganda ikki marta qo'shilmasin
                                                 setBulkQuantities(Object.fromEntries(selectedProduct.colors.map((c) => [c, 0])));
@@ -621,7 +623,8 @@ const ProductPage = () => {
                                     </div>
                                     <button
                                         type="button"
-                                        onClick={() => {
+                                        onClick={(e) => {
+                                            flyToCart(e.currentTarget);
                                             addToCart(selectedProduct, quantity === '' ? 1 : parseInt(quantity), selectedColor);
                                             showNotification(t('itemAdded') || 'Mahsulot savatga qo\'shildi!', 'success', t('addedToCartTitle'));
                                         }}

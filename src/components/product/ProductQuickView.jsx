@@ -4,6 +4,7 @@ import { useApp } from '../../hooks/useApp';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { formatProductPriceDisplay } from '../../utils/price';
 import { getOptimizedImageUrl, imgFallbackTo } from '../../utils/image';
+import { flyToCart } from '../../utils/flyToCart';
 
 const ProductQuickView = ({ product, onClose }) => {
     const { addToCart, setCurrentPage } = useApp();
@@ -16,8 +17,9 @@ const ProductQuickView = ({ product, onClose }) => {
     const productName = product[`name_${language}`] || product.name || '';
     const displayPrice = formatProductPriceDisplay(product.price, product);
 
-    const handleAddToCart = () => {
+    const handleAddToCart = (e) => {
         addToCart(product, 1, selectedColor);
+        flyToCart(e.currentTarget);
         onClose();
     };
 

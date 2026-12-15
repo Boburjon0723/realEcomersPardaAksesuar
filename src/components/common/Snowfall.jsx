@@ -1,11 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-
-// Qishki bezak: shu vaqtgacha qor yog'adi, keyin o'zi o'chadi (Toshkent vaqti, UTC+5).
-// Keyingi qishda qayta yoqish uchun faqat shu ikki sanani o'zgartirish kifoya.
-const SNOW_START = Date.parse('2026-12-01T00:00:00+05:00');
-const SNOW_END = Date.parse('2027-03-01T00:00:00+05:00'); // 28-fevral oxirigacha
-
-const isSnowSeason = (now = Date.now()) => now >= SNOW_START && now < SNOW_END;
+import { useWinterSeason } from '../../utils/winterSeason';
 
 const random = (min, max) => min + Math.random() * (max - min);
 
@@ -153,20 +147,17 @@ function SnowCanvas() {
 
 /** Muddatli qor: mavsum tugasa yoki «harakatni kamaytirish» yoqilgan bo'lsa ko'rinmaydi */
 export default function Snowfall() {
-    const [active, setActive] = useState(false);
+    const winter = useWinterSeason();
+    const [reduced, setReduced] = useState(
+        () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    );
 
     useEffect(() => {
         const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-        const check = () => setActive(isSnowSeason() && !motion?.matches);
-        check();
-        // Sahifa ochiq turganda muddat tugasa ham o'chadi
-        const timer = setInterval(check, 60 * 1000);
-        motion?.addEventListener?.('change', check);
-        return () => {
-            clearInterval(timer);
-            motion?.removeEventListener?.('change', check);
-        };
+        const onChange = () => setReduced(motion.matches);
+        motion?.addEventListener?.('change', onChange);
+        return () => motion?.removeEventListener?.('change', onChange);
     }, []);
 
-    return active ? <SnowCanvas /> : null;
+    return winter && !reduced ? <SnowCanvas /> : null;
 }

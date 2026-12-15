@@ -3,6 +3,9 @@ import { ShoppingCart, Search, Menu, X, Globe, ChevronDown } from 'lucide-react'
 import { useApp } from '../../hooks/useApp';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { getOptimizedImageUrl, imgFallbackTo } from '../../utils/image';
+import { useWinterSeason } from '../../utils/winterSeason';
+import { CART_STAR_LANDED, isCartStarFlying } from '../../utils/flyToCart';
+import SantaHat from '../common/SantaHat';
 
 const LANGUAGES = [
     { code: 'uz', label: "O'zbekcha", short: "O'z" },
@@ -18,9 +21,16 @@ const Header = () => {
     const [cartBump, setCartBump] = useState(0);
     const prevCartQtyRef = useRef(cartQty);
     useEffect(() => {
-        if (cartQty > prevCartQtyRef.current) setCartBump((n) => n + 1);
+        // Yulduz uchayotgan bo'lsa — savat u yetib borganda sakraydi
+        if (cartQty > prevCartQtyRef.current && !isCartStarFlying()) setCartBump((n) => n + 1);
         prevCartQtyRef.current = cartQty;
     }, [cartQty]);
+    useEffect(() => {
+        const onLanded = () => setCartBump((n) => n + 1);
+        window.addEventListener(CART_STAR_LANDED, onLanded);
+        return () => window.removeEventListener(CART_STAR_LANDED, onLanded);
+    }, []);
+    const winter = useWinterSeason();
     const { language, changeLanguage, t } = useLanguage();
     const [showLangDropdown, setShowLangDropdown] = useState(false);
     const langDropdownRef = useRef(null);
@@ -80,8 +90,9 @@ const Header = () => {
                         setSelectedCategory(null);
                         setSearchQuery('');
                     }}>
-                        <div className="w-10 h-10 md:w-11 md:h-11 flex items-center justify-center filter drop-shadow-md hover:scale-105 transition-transform duration-300">
+                        <div className="relative w-10 h-10 md:w-11 md:h-11 flex items-center justify-center filter drop-shadow-md hover:scale-105 transition-transform duration-300">
                             <img src={getOptimizedImageUrl(settings.logo_url, 160) || "/favicon.svg"} onError={imgFallbackTo(settings.logo_url)} alt={`${settings.site_name || 'Nuur Home'} Logo`} className="w-full h-full object-contain" />
+                            {winter && <SantaHat className="absolute -top-2 md:-top-2.5 left-[42%] w-6 md:w-7 -translate-x-1/2 -rotate-12 pointer-events-none" />}
                         </div>
                         <span className="text-[11px] md:text-sm font-serif text-gray-800 tracking-wider uppercase whitespace-nowrap">
                             {settings.site_name || 'Nuur Home'}
@@ -152,6 +163,7 @@ const Header = () => {
 
                         {/* Cart */}
                         <button
+                            data-cart-target
                             onClick={() => setCurrentPage('cart')}
                             className="relative p-2 text-gray-700 hover:text-primary transition-colors"
                         >

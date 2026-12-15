@@ -5,6 +5,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { formatProductPriceDisplay, formatPriceUSD, lowestTierPrice } from '../../utils/price';
 import { getOptimizedImageUrl, imgFallbackTo } from '../../utils/image';
 import { useModelViewer } from '../../utils/modelViewer';
+import { flyToCart } from '../../utils/flyToCart';
 
 /** Tor kartada (mobil 2 ustun, desktop 4 ustun + sidebar) bir qatorga sig‘adigan swatch soni */
 const MAX_CARD_SWATCHES = 5;
@@ -205,6 +206,7 @@ const ProductCard = ({ product, onQuickView }) => {
                     onClick={(e) => {
                         e.stopPropagation();
                         addToCart(product);
+                        flyToCart(e.currentTarget);
                     }}
                     className="md:hidden absolute bottom-2 right-2 z-20 w-9 h-9 rounded-full bg-primary text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform"
                 >
@@ -219,6 +221,7 @@ const ProductCard = ({ product, onQuickView }) => {
                         onClick={(e) => {
                             e.stopPropagation();
                             addToCart(product);
+                            flyToCart(e.currentTarget);
                         }}
                         className="w-full bg-primary text-white font-medium py-2 px-3 rounded-lg text-sm hover:bg-primary/90 flex items-center justify-center gap-1.5 transition-colors"
                     >
