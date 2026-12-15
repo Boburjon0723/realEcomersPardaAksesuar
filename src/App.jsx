@@ -12,6 +12,7 @@ import { useApp } from './hooks/useApp';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import FloatingContacts from './components/layout/FloatingContacts';
+import Snowfall from './components/common/Snowfall';
 
 // Pages — bosh sahifa darhol, qolganlari ochilganda yuklanadi (asosiy JS paketi kichrayadi)
 import HomePage from './pages/HomePage';
@@ -185,6 +186,8 @@ function MainLayout() {
         </Suspense>
       </main>
       <FloatingContacts />
+      {/* To'lov sahifasida chalg'itmaslik uchun qor yog'maydi */}
+      {location.pathname !== '/checkout' && <Snowfall />}
       <Footer />
       {showPasswordRecovery && (
         <ChangePasswordModal
